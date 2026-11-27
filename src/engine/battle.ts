@@ -495,8 +495,8 @@ function moveToward(fighter: Fighter, target: Fighter, dt: number, cols: number)
   fighter.x = clamp(fighter.x + (dx / len) * stepSize, 0.5, cols - 0.5);
   fighter.y =
     fighter.side === 'ally'
-      ? clamp(fighter.y + (dy / len) * stepSize, 4.2, 7.5)
-      : clamp(fighter.y + (dy / len) * stepSize, 0.5, 3.8);
+      ? clamp(fighter.y + (dy / len) * stepSize, 4.35, 7.5)
+      : clamp(fighter.y + (dy / len) * stepSize, 0.5, 3.65);
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -530,8 +530,8 @@ function separate(fighters: Fighter[], cols: number): void {
       b.y += (dy / length) * push;
       a.x = clamp(a.x, 0.5, cols - 0.5);
       b.x = clamp(b.x, 0.5, cols - 0.5);
-      a.y = clamp(a.y, a.side === 'ally' ? 4.2 : 0.5, a.side === 'ally' ? 7.5 : 3.8);
-      b.y = clamp(b.y, b.side === 'ally' ? 4.2 : 0.5, b.side === 'ally' ? 7.5 : 3.8);
+      a.y = clamp(a.y, a.side === 'ally' ? 4.35 : 0.5, a.side === 'ally' ? 7.5 : 3.65);
+      b.y = clamp(b.y, b.side === 'ally' ? 4.35 : 0.5, b.side === 'ally' ? 7.5 : 3.65);
     }
   }
 }

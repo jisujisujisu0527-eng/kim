@@ -121,7 +121,9 @@ python3 tests/ui_test.py
 ```bash
 npm run build
 touch dist/.nojekyll
-cd dist && git init -q -b gh-pages && git add -A \
+rm -rf /tmp/murim-deploy && mkdir -p /tmp/murim-deploy
+(cd dist && tar --exclude=.git -cf - .) | (cd /tmp/murim-deploy && tar xf -)
+cd /tmp/murim-deploy && git init -q -b gh-pages && git add -A \
   && git commit -q -m "deploy" \
   && git push -f https://github.com/jisujisujisu0527-eng/kim.git gh-pages
 ```

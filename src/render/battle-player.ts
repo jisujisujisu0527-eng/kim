@@ -238,16 +238,19 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
                 : event.source === 'counter'
                   ? '#9fe3ff'
                   : '#ffffff';
-        const drift = ((floaters.length % 3) - 1) * 9;
+        // 배속이 빠를수록 숫자가 쌓이므로 수명을 나눠 정리한다.
+        const slot = floaters.length % 4;
+        const angle = -Math.PI / 2 + (slot - 1.5) * 0.55;
+        const radius = 9 + (slot % 2) * 6;
         floaters.push({
-          pos: { x: to.x + drift + (Math.random() - 0.5) * 6, y: to.y - 10 },
+          pos: { x: to.x + Math.cos(angle) * radius, y: to.y - 8 + Math.sin(angle) * radius },
           text: `${event.crit ? '✹' : ''}${event.amount}`,
           color,
           start: now,
-          life: event.crit ? 950 : 700,
-          size: event.crit ? 17 : 12,
+          life: (event.crit ? 760 : 560) / Math.max(1, speed),
+          size: event.crit ? 15 : 11,
         });
-        if (floaters.length > 26) floaters.splice(0, floaters.length - 26);
+        if (floaters.length > 16) floaters.splice(0, floaters.length - 16);
         const node = nodes.get(event.to);
         if (node) flash(node.root, 'is-hit');
         if (event.crit) {

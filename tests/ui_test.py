@@ -4,7 +4,6 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, '..', 'dist')
-PORT = 8126
 SHOTS = os.environ.get('SHOTS_DIR', os.path.join(HERE, '..', 'tmp')) + os.sep
 os.makedirs(SHOTS, exist_ok=True)
 failures = []
@@ -16,11 +15,16 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 def serve():
     handler = functools.partial(Quiet, directory=DIST)
-    httpd = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), handler)
-    httpd.daemon_threads = True
+    httpd = Server(('127.0.0.1', 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd.server_address[1]
 
 
 def check(name, cond, detail=''):
@@ -46,7 +50,7 @@ def overflow(page):
 
 
 def main():
-    serve()
+    port = serve()
     env = dict(os.environ)
     # 리눅스 CI처럼 Chromium 시스템 라이브러리를 따로 둔 환경에서만 지정한다.
     extra_libs = os.environ.get('PLAYWRIGHT_LD_LIBRARY_PATH')
@@ -59,7 +63,7 @@ def main():
         page = ctx.new_page()
         page.on('console', lambda m: logs.append((m.type, m.text)) if m.type in ('error', 'warning') else None)
         page.on('pageerror', lambda e: logs.append(('pageerror', str(e))))
-        url = f'http://127.0.0.1:{PORT}/?seed=1234'
+        url = f'http://127.0.0.1:{port}/?seed=1234'
         page.goto(url, wait_until='networkidle')
         page.wait_for_timeout(500)
 
@@ -168,7 +172,7 @@ def main():
               str(page.locator('.shop-card:not(.shop-sold)').count()))
 
         print('\n[9] 3라운드 클리어 → 비급서 3택1')
-        page.goto(f'http://127.0.0.1:{PORT}/?round=3&seed=77', wait_until='networkidle')
+        page.goto(f'http://127.0.0.1:{port}/?round=3&seed=77', wait_until='networkidle')
         page.wait_for_timeout(400)
         page.screenshot(path=SHOTS + 'ui-08-round3.png')
         page.locator('[data-act="start"]').click()
@@ -197,7 +201,7 @@ def main():
             print(f'  (3R 결과 {title} — 비급서는 승리 시에만 나옵니다)')
 
         print('\n[10] 보스전 · 진법/화경 표시')
-        page.goto(f'http://127.0.0.1:{PORT}/?round=5&seed=5', wait_until='networkidle')
+        page.goto(f'http://127.0.0.1:{port}/?round=5&seed=5', wait_until='networkidle')
         page.wait_for_timeout(400)
         check('보스 진형 표시', page.locator('.board-enemy .is-boss').count() >= 1)
         check('화경 오라 표시', page.locator('.cell-filled.is-awaken').count() >= 1)

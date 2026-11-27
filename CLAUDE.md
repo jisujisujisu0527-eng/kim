@@ -133,7 +133,9 @@ npm test           # 엔진 회귀 테스트(esbuild 번들 → node 실행)
 
 ```bash
 npm run build && touch dist/.nojekyll
-cd dist && git init -q -b gh-pages && git add -A && git commit -q -m deploy \
+rm -rf /tmp/murim-deploy && mkdir -p /tmp/murim-deploy
+(cd dist && tar --exclude=.git -cf - .) | (cd /tmp/murim-deploy && tar xf -)
+cd /tmp/murim-deploy && git init -q -b gh-pages && git add -A && git commit -q -m deploy \
   && git push -f https://github.com/jisujisujisu0527-eng/kim.git gh-pages
 ```
 
