@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "totalRounds": 10,
+  "bossRounds": [5, 10],
+  "rounds": [
+    {
+      "round": 1,
+      "type": "normal",
+      "name": "산적 소굴",
+      "description": "관문 앞 산적떼. 첫 상점에서 영입한 유닛으로 진형을 갖춰 보자.",
+      "goldReward": 5,
+      "enemies": [
+        { "unitId": "hwasan_swordsman", "star": 1, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "dangmun_thrower", "star": 1, "cell": { "col": 2, "row": 2 } }
+      ]
+    },
+    {
+      "round": 2,
+      "type": "normal",
+      "name": "흑풍채 습격",
+      "description": "흑풍채 깡패들이 앞줄을 밀어붙인다. 탱커를 앞에 세워 받아 내자.",
+      "goldReward": 5,
+      "enemies": [
+        { "unitId": "hwasan_swordsman", "star": 1, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "sorim_monk", "star": 1, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "hwasan_swordsman", "star": 1, "cell": { "col": 2, "row": 3 } }
+      ]
+    },
+    {
+      "round": 3,
+      "type": "normal",
+      "name": "폐광의 독사",
+      "description": "폐광에 숨은 독사 무리. 후열 저격수를 먼저 끊어야 한다.",
+      "goldReward": 5,
+      "enemies": [
+        { "unitId": "dangmun_thrower", "star": 1, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "sorim_monk", "star": 1, "cell": { "col": 2, "row": 3 } },
+        { "unitId": "dangmun_poisoner", "star": 1, "cell": { "col": 1, "row": 1 } }
+      ]
+    },
+    {
+      "round": 4,
+      "type": "elite",
+      "name": "무명 검객단",
+      "description": "이름을 감춘 검객단. 화산 검기와 소림 금강장이 함께 온다.",
+      "goldReward": 6,
+      "enemies": [
+        { "unitId": "hwasan_swordsman", "star": 1, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "hwasan_blade", "star": 1, "cell": { "col": 1, "row": 2 } },
+        { "unitId": "sorim_fist", "star": 1, "cell": { "col": 2, "row": 3 } },
+        { "unitId": "mudang_taoist", "star": 1, "cell": { "col": 3, "row": 1 } }
+      ]
+    },
+    {
+      "round": 5,
+      "type": "boss",
+      "name": "중보스 · 혈마대주",
+      "description": "혈마대주가 혈마공으로 버틴다. 흡혈을 끊으려면 화력을 한 점에 모아야 한다.",
+      "goldReward": 8,
+      "bossId": "blood_lord",
+      "enemies": [
+        { "unitId": "magyo_blood", "star": 1, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "boss:blood_lord", "star": 1, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "magyo_blood", "star": 1, "cell": { "col": 2, "row": 3 } },
+        { "unitId": "hwasan_blade", "star": 2, "cell": { "col": 1, "row": 2 } }
+      ]
+    },
+    {
+      "round": 6,
+      "type": "normal",
+      "name": "마교 잔당",
+      "description": "중보스를 잃은 마교 잔당이 독과 흡혈로 진형을 흔든다.",
+      "goldReward": 6,
+      "enemies": [
+        { "unitId": "magyo_blood", "star": 1, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "magyo_blood", "star": 1, "cell": { "col": 2, "row": 3 } },
+        { "unitId": "dangmun_poisoner", "star": 2, "cell": { "col": 0, "row": 1 } },
+        { "unitId": "mudang_taoist", "star": 2, "cell": { "col": 3, "row": 1 } }
+      ]
+    },
+    {
+      "round": 7,
+      "type": "elite",
+      "name": "소림 배신승",
+      "description": "소림을 등진 무승들. 단단한 전열을 뚫고 후열 힐러를 노려야 한다.",
+      "goldReward": 7,
+      "enemies": [
+        { "unitId": "sorim_monk", "star": 2, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "sorim_fist", "star": 2, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "sorim_monk", "star": 2, "cell": { "col": 2, "row": 3 } },
+        { "unitId": "hwasan_swordsman", "star": 2, "cell": { "col": 3, "row": 2 } },
+        { "unitId": "mudang_taoist", "star": 2, "cell": { "col": 1, "row": 1 } }
+      ]
+    },
+    {
+      "round": 8,
+      "type": "elite",
+      "name": "당문 독살단",
+      "description": "당문 독살단의 만독진. 회복과 정화 없이는 버티기 어렵다.",
+      "goldReward": 7,
+      "enemies": [
+        { "unitId": "dangmun_thrower", "star": 2, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "sorim_monk", "star": 2, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "dangmun_thrower", "star": 2, "cell": { "col": 3, "row": 3 } },
+        { "unitId": "dangmun_poisoner", "star": 2, "cell": { "col": 1, "row": 1 } },
+        { "unitId": "dangmun_king", "star": 1, "cell": { "col": 2, "row": 1 } }
+      ]
+    },
+    {
+      "round": 9,
+      "type": "elite",
+      "name": "화산 검귀",
+      "description": "검귀가 이끄는 화산 무리. 검기 폭발이 겹치기 전에 진형을 흩어야 한다.",
+      "goldReward": 8,
+      "enemies": [
+        { "unitId": "hwasan_swordsman", "star": 3, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "hwasan_blade", "star": 2, "cell": { "col": 1, "row": 2 } },
+        { "unitId": "hwasan_swordlord", "star": 1, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "hwasan_swordsman", "star": 3, "cell": { "col": 3, "row": 3 } },
+        { "unitId": "mudang_taoist", "star": 2, "cell": { "col": 2, "row": 1 } }
+      ]
+    },
+    {
+      "round": 10,
+      "type": "final",
+      "name": "최종보스 · 천마",
+      "description": "천마가 강림했다. 내공을 모아 마지막 무공을 터뜨릴 준비를 하자.",
+      "goldReward": 10,
+      "bossId": "heaven_demon",
+      "enemies": [
+        { "unitId": "magyo_blood", "star": 2, "cell": { "col": 0, "row": 3 } },
+        { "unitId": "boss:heaven_demon", "star": 1, "cell": { "col": 1, "row": 3 } },
+        { "unitId": "magyo_blood", "star": 2, "cell": { "col": 2, "row": 3 } },
+        { "unitId": "magyo_demon", "star": 1, "cell": { "col": 1, "row": 1 } },
+        { "unitId": "dangmun_king", "star": 1, "cell": { "col": 2, "row": 1 } }
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "blood_lord",
+      "name": "혈마대주",
+      "hanja": "血魔教主",
+      "title": "5라운드 중보스",
+      "glyph": "🩸",
+      "color": "#B03A5B",
+      "stats": {
+        "hp": 3200,
+        "atk": 110,
+        "armor": 30,
+        "attackSpeed": 0.9,
+        "range": 1,
+        "maxEnergy": 90,
+        "moveSpeed": 1.2
+      },
+      "skill": {
+        "id": "blood_sea",
+        "name": "혈해무상",
+        "description": "주변 2칸의 적에게 공격력 180% 피해, 피해량의 60% 회복",
+        "energyCost": 90,
+        "effects": [{ "kind": "drain", "target": "nearest", "power": 1.8, "healRatio": 0.6 }]
+      }
+    },
+    {
+      "id": "heaven_demon",
+      "name": "천마",
+      "hanja": "天魔",
+      "title": "10라운드 최종보스",
+      "glyph": "👹",
+      "color": "#8B2E4A",
+      "stats": {
+        "hp": 6000,
+        "atk": 150,
+        "armor": 45,
+        "attackSpeed": 1.0,
+        "range": 2,
+        "maxEnergy": 100,
+        "moveSpeed": 1.1
+      },
+      "skill": {
+        "id": "heaven_demon_descends",
+        "name": "천마강림",
+        "description": "모든 적에게 공격력 250% 피해, 5초간 공격속도 +40%",
+        "energyCost": 100,
+        "effects": [
+          { "kind": "damage", "target": "nearest", "power": 2.5, "radius": 4 },
+          { "kind": "buff", "target": "self", "stat": "attackSpeed", "value": 0.4, "duration": 5 }
+        ]
+      }
+    }
+  ]
+}

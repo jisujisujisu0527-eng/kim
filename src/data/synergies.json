@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "sects": [
+    {
+      "id": "hwasan",
+      "name": "화산",
+      "hanja": "華山",
+      "theme": "치명·검기",
+      "color": "#E0593F",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "아군 화산 유닛의 치명타 확률 +15%",
+          "effects": [{ "kind": "critChance", "value": 0.15, "note": "sect" }]
+        },
+        {
+          "count": 4,
+          "description": "치명타 적중 시 대상 주변 1칸에 공격력 40% 검기 폭발",
+          "effects": [{ "kind": "critBurst", "value": 0.4, "note": "radius 1" }]
+        }
+      ]
+    },
+    {
+      "id": "sorim",
+      "name": "소림",
+      "hanja": "少林",
+      "theme": "전열 보호막",
+      "color": "#D8A23C",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "전열(앞 2줄) 아군이 받는 피해 12% 감소",
+          "effects": [{ "kind": "damageReduction", "value": 0.12, "note": "frontline" }]
+        },
+        {
+          "count": 4,
+          "description": "전열 받는 피해 25% 감소 + 전투 시작 시 전열에 최대 체력 15% 보호막",
+          "effects": [
+            { "kind": "damageReduction", "value": 0.25, "note": "frontline" },
+            { "kind": "startShield", "value": 0.15, "note": "frontline" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dangmun",
+      "name": "당문",
+      "hanja": "唐門",
+      "theme": "독·저격",
+      "color": "#8B5CF6",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "아군 공격 시 3초 독 부여 (초당 공격력 15%)",
+          "effects": [{ "kind": "onHitPoison", "value": 0.15, "note": "duration 3" }]
+        },
+        {
+          "count": 4,
+          "description": "독 최대 5중첩, 중첩당 독 피해 +10%",
+          "effects": [{ "kind": "poisonStack", "value": 0.1, "note": "maxStacks 5" }]
+        }
+      ]
+    },
+    {
+      "id": "magyo",
+      "name": "마교",
+      "hanja": "魔敎",
+      "theme": "흡혈·광기",
+      "color": "#B03A5B",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "가한 피해의 15% 흡혈",
+          "effects": [{ "kind": "lifesteal", "value": 0.15 }]
+        },
+        {
+          "count": 4,
+          "description": "흡혈 30%, 체력 40% 이하가 되면 공격속도 +40% (광기)",
+          "effects": [
+            { "kind": "lifesteal", "value": 0.3 },
+            { "kind": "frenzy", "value": 0.4, "note": "threshold 0.4" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mudang",
+      "name": "무당",
+      "hanja": "武當",
+      "theme": "내공 회복",
+      "color": "#3FA796",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "아군 전체 내공 회복 속도 +20%",
+          "effects": [{ "kind": "energyRegen", "value": 0.2 }]
+        },
+        {
+          "count": 4,
+          "description": "무공 발동 시 다른 아군 내공 +10, 무공 피해 +20%",
+          "effects": [
+            { "kind": "skillEcho", "value": 10 },
+            { "kind": "skillDamage", "value": 0.2 }
+          ]
+        }
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "guard",
+      "name": "호위",
+      "hanja": "護衛",
+      "theme": "탱커",
+      "color": "#8592A6",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "호위 유닛 방어력 +15",
+          "effects": [{ "kind": "armor", "value": 15 }]
+        },
+        {
+          "count": 3,
+          "description": "방어력 +30, 전열 아군이 받는 피해 10% 감소",
+          "effects": [
+            { "kind": "armor", "value": 30 },
+            { "kind": "damageReduction", "value": 0.1, "note": "frontline" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "swordsman",
+      "name": "검객",
+      "hanja": "劍客",
+      "theme": "근접 딜",
+      "color": "#E0684B",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "검객 유닛 공격력 +12%",
+          "effects": [{ "kind": "attackPercent", "value": 0.12 }]
+        },
+        {
+          "count": 3,
+          "description": "공격력 +25%, 3번째 공격마다 대상에게 추가 60% 피해",
+          "effects": [
+            { "kind": "attackPercent", "value": 0.25 },
+            { "kind": "thirdStrike", "value": 0.6 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assassin",
+      "name": "암습",
+      "hanja": "暗襲",
+      "theme": "후열 도약",
+      "color": "#9B6BD6",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "전투 시작 시 적 후열로 도약, 첫 공격은 치명타 확정",
+          "effects": [{ "kind": "backlineJump", "value": 1 }]
+        },
+        {
+          "count": 3,
+          "description": "후열 대상에게 주는 피해 +30%",
+          "effects": [{ "kind": "backlineDamage", "value": 0.3 }]
+        }
+      ]
+    },
+    {
+      "id": "taoist",
+      "name": "도사",
+      "hanja": "道士",
+      "theme": "원거리·힐",
+      "color": "#4FB3A0",
+      "thresholds": [
+        {
+          "count": 2,
+          "description": "아군에게 주는 치유량 +20%",
+          "effects": [{ "kind": "healPercent", "value": 0.2 }]
+        },
+        {
+          "count": 3,
+          "description": "4초마다 체력이 가장 낮은 아군 1명 회복 (공격력 60%)",
+          "effects": [{ "kind": "periodicHeal", "value": 0.6, "note": "every 4s" }]
+        }
+      ]
+    }
+  ]
+}

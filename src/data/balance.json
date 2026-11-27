@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "starMultipliers": {
+    "hp": [1, 1.8, 3.2],
+    "atk": [1, 1.8, 3.2]
+  },
+  "economy": {
+    "startingGold": 10,
+    "startingLives": 3,
+    "shopSlots": 4,
+    "benchSlots": 4,
+    "boardColumns": 4,
+    "boardRows": 4,
+    "rerollCost": 2,
+    "xpCost": 4,
+    "levelUpExp": 4,
+    "maxLevel": 9,
+    "baseRoundIncome": 5,
+    "interestPer10Gold": 1,
+    "maxInterest": 5,
+    "shopOddsByRound": [
+      { "fromRound": 1, "odds": [100, 0, 0] },
+      { "fromRound": 3, "odds": [70, 25, 5] },
+      { "fromRound": 5, "odds": [50, 35, 15] },
+      { "fromRound": 7, "odds": [35, 40, 25] },
+      { "fromRound": 9, "odds": [20, 40, 40] }
+    ]
+  },
+  "combat": {
+    "critMultiplier": 1.5,
+    "baseCritChance": 0.1,
+    "minDamage": 1,
+    "energyPerAttack": 10,
+    "energyPerHitTaken": 5,
+    "maxEnergyPerSecond": 20,
+    "tickSeconds": 0.1,
+    "maxBattleSeconds": 40,
+    "frontRows": [2, 3]
+  }
+}
