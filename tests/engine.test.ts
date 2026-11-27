@@ -1,0 +1,348 @@
+/**
+ * 엔진 회귀 테스트 (그레이박스 검증용).
+ * 실행: npm run test:engine
+ */
+import { loadGameData } from '../src/data';
+import { createInitialState, refresh } from '../src/engine/state';
+import { buyUnit, moveUnit, resolveMerges, sellUnit, reroll, cloneState } from '../src/engine/placement';
+import { detectFormations } from '../src/engine/formation';
+import { simulateBattle } from '../src/engine/battle';
+import { applyScroll, offerScrolls } from '../src/engine/scroll';
+import { continueAfterResult, pickScroll, resolveBattle, startBattle } from '../src/engine/round';
+import { createRng } from '../src/engine/rng';
+import { buildUnitRules, boardCapForRound } from '../src/engine/rules';
+import { renderScreen } from '../src/render/screen';
+import { loadSave, recordProgress } from '../src/storage';
+import type { GameState, PlacedUnit } from '../src/types/game';
+
+const data = loadGameData();
+let failures = 0;
+
+function check(name: string, condition: boolean, detail = ''): void {
+  if (condition) {
+    console.log(`  ok   ${name}`);
+  } else {
+    failures += 1;
+    console.log(`  FAIL ${name} ${detail}`);
+  }
+}
+
+function put(state: GameState, unitId: string, star: 1 | 2 | 3, col: number, row: number): PlacedUnit {
+  const placed: PlacedUnit = {
+    instanceId: `t-${unitId}-${col}-${row}-${Math.random().toString(36).slice(2, 7)}`,
+    unitId,
+    star,
+    cell: { col, row },
+  };
+  state.ally[row * 4 + col] = placed;
+  return placed;
+}
+
+// ── 1. 합성 ─────────────────────────────────────────────
+{
+  console.log('\n[합성] 3명 합체 → 2성 → 화경');
+  const state = createInitialState(data, createRng(7));
+  state.ally = Array.from({ length: 16 }, () => null);
+  state.bench = Array.from({ length: 4 }, () => null);
+
+  state.bench[0] = { instanceId: 'b1', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  state.bench[1] = { instanceId: 'b2', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  put(state, 'hwasan_swordsman', 1, 0, 3);
+  const merges = resolveMerges(state, data);
+  check('1성 3명 → 2성 1명', merges.length === 1 && merges[0]?.star === 2);
+  const count =
+    state.ally.filter((u) => u?.unitId === 'hwasan_swordsman').length +
+    state.bench.filter((u) => u?.unitId === 'hwasan_swordsman').length;
+  check('합성 후 1명만 남음', count === 1, `남은 수 ${count}`);
+  check('진형 자리를 유지', state.ally[12]?.star === 2, `row3col0=${state.ally[12]?.star}`);
+
+  state.bench[0] = { instanceId: 'c1', unitId: 'hwasan_swordsman', star: 2, cell: { col: 0, row: 0 } };
+  state.bench[1] = { instanceId: 'c2', unitId: 'hwasan_swordsman', star: 2, cell: { col: 0, row: 0 } };
+  const merges2 = resolveMerges(state, data);
+  check('2성 3명 → 3성 화경', merges2.some((m) => m.star === 3 && m.awaken));
+  check('화경 유닛 1개', state.ally[12]?.star === 3);
+}
+
+// ── 2. 상점·구매·판매·이동 ─────────────────────────────
+{
+  console.log('\n[정비] 구매 · 리롤 · 판매 · 이동');
+  const rng = createRng(11);
+  let state = createInitialState(data, rng);
+  const goldBefore = state.gold;
+  const slot = state.shop[0];
+  const bought = buyUnit(state, data, 0);
+  check('구매 성공', bought.ok);
+  state = bought.state;
+  const unit = slot?.unitId ? data.unitById.get(slot.unitId) : null;
+  check('골드 차감', state.gold === goldBefore - (unit?.cost ?? 0), `${state.gold}`);
+  check('대기석으로 이동', state.bench.filter(Boolean).length === 1);
+  check('상점 자리 sold 처리', state.shop[0]?.sold === true);
+
+  const beforeReroll = state.gold;
+  const rolled = reroll(state, data, rng);
+  state = rolled.state;
+  check('리롤 2골드', state.gold === beforeReroll - 2);
+  check('리롤 후 4칸', state.shop.filter((s) => s.unitId && !s.sold).length === 4);
+
+  state.gold = 0;
+  const poor = buyUnit(state, data, 0);
+  check('골드 부족 시 구매 거부', !poor.ok);
+
+  state.gold = 10;
+  const benchUnit = state.bench.find(Boolean);
+  const moved = moveUnit(state, data, { zone: 'bench', index: 0 }, { zone: 'board', index: 13 });
+  state = moved.state;
+  check('대기석 → 진형 이동', state.ally[13]?.instanceId === benchUnit?.instanceId);
+
+  const sold = sellUnit(state, data, { zone: 'board', index: 13 });
+  check('판매 골드 지급', sold.state.gold === 11, `${sold.state.gold}`);
+  check('판매 후 빈 칸', sold.state.ally[13] === null);
+
+  // 출전 상한
+  const cap = boardCapForRound(data.balance.economy.boardCapByRound, 1);
+  check('1라운드 출전 상한 3', cap === 3);
+  let crowded = cloneState(state);
+  crowded.ally = Array.from({ length: 16 }, () => null);
+  crowded.bench = Array.from({ length: 4 }, () => null);
+  put(crowded, 'sorim_monk', 1, 0, 3);
+  put(crowded, 'sorim_monk', 1, 1, 3);
+  put(crowded, 'mudang_taoist', 1, 2, 3);
+  crowded.bench[0] = { instanceId: 'x1', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  const blocked = moveUnit(crowded, data, { zone: 'bench', index: 0 }, { zone: 'board', index: 3 });
+  check('상한 초과 배치 거부', !blocked.ok);
+}
+
+// ── 3. 진법 ─────────────────────────────────────────────
+{
+  console.log('\n[진법] 일자진 · 삼재진 · 사방진 · 학익진');
+  const state = createInitialState(data, createRng(3));
+  state.ally = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordsman', 1, 0, 3);
+  put(state, 'hwasan_swordsman', 1, 1, 3);
+  put(state, 'sorim_monk', 1, 2, 3);
+  let formations = detectFormations(state.ally, data);
+  check('일자진 (한 줄 3명)', formations.some((f) => f.id === 'ilja'), formations.map((f) => f.id).join(','));
+
+  const tri = createInitialState(data, createRng(4));
+  tri.ally = Array.from({ length: 16 }, () => null);
+  put(tri, 'hwasan_swordsman', 1, 0, 3);
+  put(tri, 'hwasan_swordsman', 1, 1, 3);
+  put(tri, 'sorim_monk', 1, 0, 2);
+  const triFormations = detectFormations(tri.ally, data);
+  check('삼재진 (전열 삼각형)', triFormations.some((f) => f.id === 'samjae'), triFormations.map((f) => f.id).join(','));
+  check('일자진 대상 3명', formations.find((f) => f.id === 'ilja')?.unitIds.length === 3);
+
+  state.ally = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordsman', 1, 0, 0);
+  put(state, 'hwasan_swordsman', 1, 3, 0);
+  put(state, 'hwasan_swordsman', 1, 0, 3);
+  put(state, 'hwasan_swordsman', 1, 3, 3);
+  formations = detectFormations(state.ally, data);
+  check('사방진 (네 모서리)', formations.some((f) => f.id === 'sabang'));
+
+  state.ally = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordsman', 1, 0, 3);
+  put(state, 'hwasan_swordsman', 1, 1, 3);
+  put(state, 'sorim_monk', 1, 2, 2);
+  put(state, 'sorim_monk', 1, 3, 2);
+  formations = detectFormations(state.ally, data);
+  check('학익진 (좌우 2:2)', formations.some((f) => f.id === 'hakik'));
+
+  // 진법 버프가 규칙에 반영되는지
+  const rules = buildUnitRules(refresh(state, data), data);
+  const rule = rules.get(state.ally[12]?.instanceId ?? '');
+  check('학익진 치명타 +10% 규칙 반영', (rule?.critChance ?? 0) >= 0.1, `${rule?.critChance}`);
+}
+
+// ── 4. 시너지 → 전투 스탯 ────────────────────────────────
+{
+  console.log('\n[시너지] 규칙 합산');
+  const state = createInitialState(data, createRng(5));
+  state.ally = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordsman', 1, 0, 3);
+  put(state, 'hwasan_blade', 1, 1, 3);
+  put(state, 'hwasan_swordlord', 1, 2, 3);
+  refresh(state, data);
+  const synergies = state.synergies.map((s) => `${s.id}:${s.level}`);
+  check('화산 2단계 활성', state.synergies.some((s) => s.id === 'hwasan' && s.level === 1), synergies.join(','));
+  const rules = buildUnitRules(state, data);
+  const rule = rules.get(state.ally[12]?.instanceId ?? '');
+  check('화산 치명타 +15%', Math.abs((rule?.critChance ?? 0) - 0.15) < 1e-6, `${rule?.critChance}`);
+}
+
+// ── 5. 전투 ─────────────────────────────────────────────
+{
+  console.log('\n[전투] 시뮬레이션 · 무공 · 승패');
+  const rng = createRng(42);
+  const state = createInitialState(data, rng);
+  state.ally = Array.from({ length: 16 }, () => null);
+  state.enemy = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordsman', 1, 1, 3);
+  put(state, 'sorim_monk', 1, 0, 3);
+  put(state, 'mudang_taoist', 1, 2, 3);
+  state.enemy[13] = { instanceId: 'e1', unitId: 'hwasan_swordsman', star: 1, cell: { col: 1, row: 3 } };
+  state.enemy[14] = { instanceId: 'e2', unitId: 'dangmun_thrower', star: 1, cell: { col: 2, row: 3 } };
+  refresh(state, data);
+
+  const result = simulateBattle(state, data, createRng(99));
+  check('스냅샷 생성', result.snapshots.length > 5, `${result.snapshots.length}`);
+  check('이벤트에 무공 발동 포함', result.events.some((e) => e.kind === 'skill'));
+  check('이벤트에 피해/사망 포함', result.events.some((e) => e.kind === 'damage') && result.events.some((e) => e.kind === 'death'));
+  check('스냅샷 좌표 유효', result.snapshots.every((s) => s.units.every((u) => u.x >= 0 && u.x <= 4 && u.y >= 0 && u.y <= 8)));
+  check('전투 시간 40초 이내', result.seconds <= 40.5, `${result.seconds}`);
+  check('승패 판정 존재', ['win', 'lose', 'draw'].includes(result.outcome), result.outcome);
+  console.log(`       → 결과 ${result.outcome}, ${result.seconds.toFixed(1)}초, 아군 ${result.allyAlive}명 생존`);
+
+  // 보스전
+  const bossState = createInitialState(data, createRng(8));
+  bossState.round = 5;
+  bossState.ally = Array.from({ length: 16 }, () => null);
+  put(bossState, 'hwasan_swordlord', 2, 0, 3);
+  put(bossState, 'sorim_monk', 2, 1, 3);
+  put(bossState, 'mudang_elder', 1, 2, 3);
+  put(bossState, 'dangmun_king', 1, 3, 3);
+  bossState.enemy = Array.from({ length: 16 }, () => null);
+  bossState.enemy[5] = { instanceId: 'boss', unitId: 'boss:blood_lord', star: 1, cell: { col: 1, row: 1 } };
+  bossState.enemy[13] = { instanceId: 'e3', unitId: 'magyo_blood', star: 1, cell: { col: 1, row: 3 } };
+  refresh(bossState, data);
+  const bossResult = simulateBattle(bossState, data, createRng(123));
+  check('보스전 시뮬레이션 완료', bossResult.seconds > 0);
+  check('보스 유닛 정보 포함', Object.values(bossResult.units).some((u) => u.boss));
+}
+
+// ── 6. 비급서 ───────────────────────────────────────────
+{
+  console.log('\n[비급서] 3택1 · 효과 반영');
+  const state = createInitialState(data, createRng(21));
+  state.round = 3;
+  refresh(state, data);
+  const offer = offerScrolls(state, data, createRng(2));
+  check('3장 제시', offer.length === 3, `${offer.length}`);
+  check('중복 없음', new Set(offer.map((s) => s.id)).size === 3);
+
+  const goldScroll = data.scrolls.scrolls.find((s) => s.id === 'mangeum_sanghoe');
+  if (goldScroll) {
+    const before = state.gold;
+    const applied = applyScroll(state, data, goldScroll);
+    check('골드 비급서 +8', applied.state.gold === before + 8, `${applied.state.gold}`);
+    check('보유 비급서 기록', applied.state.scrolls.some((s) => s.id === 'mangeum_sanghoe'));
+  }
+
+  const benchScroll = data.scrolls.scrolls.find((s) => s.id === 'daegeeseok_dallyeon');
+  if (benchScroll) {
+    const s2 = cloneState(state);
+    s2.bench = Array.from({ length: 4 }, () => null);
+    s2.bench[0] = { instanceId: 'bb', unitId: 'sorim_monk', star: 1, cell: { col: 0, row: 0 } };
+    const applied2 = applyScroll(s2, data, benchScroll);
+    check('대기석 2성 승급', applied2.state.bench[0]?.star === 2, `${applied2.state.bench[0]?.star}`);
+  }
+
+  // 화경 무공 교체 확인
+  const aw = data.unitById.get('hwasan_swordlord')?.skill.awakened;
+  check('화경 무공 정의', aw?.name === '이십사수매화검법');
+}
+
+// ── 7. 라운드 진행 ──────────────────────────────────────
+{
+  console.log('\n[라운드] 보상 · 생명 · 비급서 분기');
+  let state = createInitialState(data, createRng(31));
+  state.round = 3;
+  state.stageName = '폐광의 독사';
+  state.enemy = [];
+  state.ally = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordlord', 3, 1, 3);
+  put(state, 'sorim_monk', 3, 0, 3);
+  refresh(state, data);
+  state = startBattle(state, data, createRng(77));
+  check('전투 페이즈 진입', state.phase === 'combat' && state.battle != null);
+  state.battle!.outcome = 'win';
+  const gold = state.gold;
+  state = resolveBattle(state, data);
+  check('승리 결과 화면', state.phase === 'result' && state.lastResult?.outcome === 'win');
+  check('보상 골드 지급', state.gold > gold, `${gold} → ${state.gold}`);
+  state = continueAfterResult(state, data, createRng(4));
+  check('3라운드 승리 후 비급서', state.phase === 'scroll' && (state.scrollOffer?.length ?? 0) === 3, state.phase);
+  const pick = pickScroll(state, data, state.scrollOffer?.[0]?.id ?? '', createRng(5));
+  check('비급서 선택 후 4라운드', pick.state.round === 4 && pick.state.phase === 'prep');
+  check('선택한 비급서 유지', pick.state.scrolls.length === 1);
+
+  // 패배 시 생명 차감
+  let losing = createInitialState(data, createRng(12));
+  losing.ally = Array.from({ length: 16 }, () => null);
+  put(losing, 'mudang_taoist', 1, 0, 3);
+  refresh(losing, data);
+  losing = startBattle(losing, data, createRng(1));
+  losing.battle!.outcome = 'lose';
+  const lives = losing.lives;
+  losing = resolveBattle(losing, data);
+  check('패배 시 생명 -1', losing.lives === lives - 1 && losing.lastResult?.livesLost === 1);
+  losing = continueAfterResult(losing, data, createRng(2));
+  check('패배 후 다음 라운드', losing.phase === 'prep' && losing.round === 2);
+}
+
+
+// ── 8. 화면 렌더 (문자열) ────────────────────────────────
+{
+  console.log('\n[화면] 단계별 렌더 문자열');
+  const root = { innerHTML: '' } as unknown as HTMLElement;
+  const ui = { selected: null, speed: 1 };
+  const best = { version: 1, bestRound: 4, bestRoundName: '무명 검객단', victories: 2, runs: 3, updatedAt: '' };
+
+  const prep = createInitialState(data, createRng(1));
+  renderScreen(root, prep, data, ui, best);
+  check('정비 화면에 상점·비무 시작', root.innerHTML.includes('상점') && root.innerHTML.includes('비무 시작'));
+  check('정비 화면에 진형 보드', (root.innerHTML.match(/data-cell=/g) ?? []).length === 32);
+
+  const combat = cloneState(prep);
+  combat.phase = 'combat';
+  combat.battle = simulateBattle(combat, data, createRng(1));
+  renderScreen(root, combat, data, ui, best);
+  check('전투 화면에 배속 버튼', root.innerHTML.includes('data-act="speed"'));
+  check('전투 화면에 전투 레이어', root.innerHTML.includes('battle-layer'));
+
+  const victory = cloneState(prep);
+  victory.phase = 'victory';
+  renderScreen(root, victory, data, ui, best);
+  check('승리 화면', root.innerHTML.includes('무림의 정점') && root.innerHTML.includes('data-act="restart"'));
+  check('승리 화면에 최고 기록', root.innerHTML.includes('무명 검객단'));
+
+  const defeat = cloneState(prep);
+  defeat.phase = 'defeat';
+  renderScreen(root, defeat, data, ui, best);
+  check('패배 화면', root.innerHTML.includes('무림에 지다') && root.innerHTML.includes('다시 시작'));
+
+  const scrollState = cloneState(prep);
+  scrollState.phase = 'scroll';
+  scrollState.scrollOffer = offerScrolls(scrollState, data, createRng(9));
+  renderScreen(root, scrollState, data, ui, best);
+  check('비급서 화면 3장', (root.innerHTML.match(/data-scroll=/g) ?? []).length === 3);
+}
+
+// ── 9. 최고 기록 저장 ───────────────────────────────────
+{
+  console.log('\n[저장] localStorage 최고 기록');
+  const store = new Map<string, string>();
+  (globalThis as unknown as { window: unknown }).window = {
+    localStorage: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    },
+  };
+  const fresh = loadSave(data.balance);
+  check('빈 저장소 기본값', fresh.bestRound === 0 && fresh.victories === 0);
+  const saved = recordProgress(data.balance, fresh, { clearedRound: 5, roundName: '중보스 · 혈마대주', victory: false });
+  check('최고 라운드 기록', saved.bestRound === 5 && saved.bestRoundName.includes('혈마대주'));
+  const reloaded = loadSave(data.balance);
+  check('다시 읽으면 유지', reloaded.bestRound === 5);
+  const won = recordProgress(data.balance, reloaded, { clearedRound: 10, roundName: '최종보스 · 천마', victory: true });
+  check('승리 횟수 +1', won.victories === 1 && won.bestRound === 10);
+  const lower = recordProgress(data.balance, won, { clearedRound: 2, roundName: '흑풍채 습격', victory: false });
+  check('낮은 기록은 덮어쓰지 않음', lower.bestRound === 10 && lower.bestRoundName.includes('천마'));
+}
+
+console.log('');
+if (failures > 0) {
+  console.log(`✗ 실패 ${failures}건`);
+  process.exit(1);
+}
+console.log('✓ 엔진 테스트 전부 통과');

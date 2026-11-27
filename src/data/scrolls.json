@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "offerRounds": [3, 6, 9],
+  "choices": 3,
+  "scrolls": [
+    {
+      "id": "jaha_simbeop",
+      "name": "자하심법",
+      "hanja": "紫霞心法",
+      "color": "#E0593F",
+      "tag": "전투",
+      "description": "화산의 심법. 아군 무공 피해 +15%",
+      "effects": [{ "kind": "combat", "stat": "skillDamage", "value": 0.15, "scope": "all" }]
+    },
+    {
+      "id": "taegeuk_gong",
+      "name": "태극공",
+      "hanja": "太極功",
+      "color": "#3FA796",
+      "tag": "전투",
+      "description": "무당의 호흡법. 아군 내공 회복 +25%",
+      "effects": [{ "kind": "combat", "stat": "energyRegen", "value": 0.25, "scope": "all" }]
+    },
+    {
+      "id": "geumgang_hosin",
+      "name": "금강호신",
+      "hanja": "金剛護身",
+      "color": "#D8A23C",
+      "tag": "전투",
+      "description": "소림의 외공. 아군 방어력 +8, 받는 피해 6% 감소",
+      "effects": [
+        { "kind": "combat", "stat": "armor", "value": 8, "scope": "all" },
+        { "kind": "combat", "stat": "damageReduction", "value": 0.06, "scope": "all" }
+      ]
+    },
+    {
+      "id": "maehwa_geomu",
+      "name": "매화검의",
+      "hanja": "梅花劍意",
+      "color": "#E0593F",
+      "tag": "전투",
+      "description": "매화가 흩날리듯. 아군 치명타 확률 +10%, 치명타 피해 +25%",
+      "effects": [
+        { "kind": "combat", "stat": "critChance", "value": 0.1, "scope": "all" },
+        { "kind": "combat", "stat": "critDamage", "value": 0.25, "scope": "all" }
+      ]
+    },
+    {
+      "id": "hyeolma_jingi",
+      "name": "혈마진기",
+      "hanja": "血魔眞氣",
+      "color": "#B03A5B",
+      "tag": "전투",
+      "description": "마교의 잔향. 아군 흡혈 +12%",
+      "effects": [{ "kind": "combat", "stat": "lifesteal", "value": 0.12, "scope": "all" }]
+    },
+    {
+      "id": "cheolpo_sam",
+      "name": "철포삼",
+      "hanja": "鐵布衫",
+      "color": "#D8A23C",
+      "tag": "전투",
+      "description": "전열을 단단히. 전열 아군 최대 체력 12% 보호막으로 시작",
+      "effects": [{ "kind": "combat", "stat": "frontShield", "value": 0.12, "scope": "frontline" }]
+    },
+    {
+      "id": "mangeum_sanghoe",
+      "name": "만금상회",
+      "hanja": "萬金商會",
+      "color": "#D9A441",
+      "tag": "경제",
+      "description": "거상의 인맥. 즉시 골드 +8",
+      "effects": [{ "kind": "gold", "amount": 8 }]
+    },
+    {
+      "id": "munpa_gyohun",
+      "name": "문파의 가르침",
+      "hanja": "門派敎訓",
+      "color": "#8B5CF6",
+      "tag": "경제",
+      "description": "가장 많은 문파의 시너지 +1 (2·4단계 판정에 반영)",
+      "effects": [{ "kind": "sectCount", "value": 1 }]
+    },
+    {
+      "id": "daegeeseok_dallyeon",
+      "name": "대기석 단련",
+      "hanja": "待機席鍛鍊",
+      "color": "#4FB06D",
+      "tag": "경제",
+      "description": "대기석 유닛 1명을 2성으로 승급 (대기석이 비면 4골드)",
+      "effects": [{ "kind": "benchStarUp" }]
+    },
+    {
+      "id": "pokgi",
+      "name": "폭기",
+      "hanja": "爆氣",
+      "color": "#5B8DEF",
+      "tag": "패시브",
+      "description": "아군 공격 속도 +10%",
+      "effects": [{ "kind": "combat", "stat": "attackSpeed", "value": 0.1, "scope": "all" }]
+    },
+    {
+      "id": "salui",
+      "name": "살의",
+      "hanja": "殺意",
+      "color": "#B03A5B",
+      "tag": "패시브",
+      "description": "아군 공격력 +8%",
+      "effects": [{ "kind": "combat", "stat": "attackPercent", "value": 0.08, "scope": "all" }]
+    }
+  ]
+}

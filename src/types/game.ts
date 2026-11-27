@@ -2,6 +2,7 @@
  * 게임 전역 타입 정의.
  * - 데이터(src/data/*.json)의 형태
  * - 런타임 상태(GameState)
+ * - 전투 시뮬레이션 결과(BattleResult)
  * 를 한 곳에서 관리한다. 엔진은 이 타입만 알고 렌더러를 모른다.
  */
 
@@ -9,6 +10,7 @@ export type SectId = 'hwasan' | 'sorim' | 'dangmun' | 'magyo' | 'mudang';
 export type ClassId = 'guard' | 'swordsman' | 'assassin' | 'taoist';
 export type UnitCost = 1 | 2 | 3;
 export type UnitStar = 1 | 2 | 3;
+export type Side = 'ally' | 'enemy';
 
 export interface UnitStats {
   hp: number;
@@ -26,8 +28,8 @@ export type DamageTarget = 'nearest' | 'lowestHp' | 'highestAtk' | 'frontArc';
 export type BuffStat = 'attackSpeed' | 'lifesteal' | 'damageReduction' | 'energyRegen';
 
 /**
- * 무공 효과. 3단계 전투 엔진이 이 효과들을 순서대로 해석한다.
- * 여기에 새 kind를 추가할 때는 engine/combat.ts의 switch도 함께 늘린다.
+ * 무공 효과. 전투 엔진(engine/combat.ts)이 이 효과들을 순서대로 해석한다.
+ * 새 kind를 추가할 때는 battle.ts의 switch도 함께 늘린다.
  */
 export type SkillEffect =
   | { kind: 'damage'; target: DamageTarget; power: number; radius?: number }
@@ -45,12 +47,21 @@ export type SkillEffect =
   | { kind: 'buff'; target: 'self' | 'allies'; stat: BuffStat; value: number; duration: number }
   | { kind: 'stun'; target: DamageTarget; duration: number };
 
+export interface AwakenedSkill {
+  id: string;
+  name: string;
+  description: string;
+  effects: SkillEffect[];
+}
+
 export interface UnitSkill {
   id: string;
   name: string;
   description: string;
   energyCost: number;
   effects: SkillEffect[];
+  /** 화경(3성)에서 교체되는 상위 무공 */
+  awakened?: AwakenedSkill;
 }
 
 export interface UnitData {
@@ -102,6 +113,83 @@ export interface ClassSynergy {
 export interface SynergyTable {
   sects: SectSynergy[];
   classes: ClassSynergy[];
+}
+
+// ── 진법 ──────────────────────────────────────────────────
+
+export type FormationType = 'line' | 'triangle' | 'corners' | 'wings';
+
+export interface FormationEffect {
+  kind: 'attackPercent' | 'armor' | 'energyRegen' | 'critChance';
+  value: number;
+  scope: 'row' | 'triangle' | 'all';
+}
+
+export interface FormationData {
+  id: string;
+  name: string;
+  hanja: string;
+  type: FormationType;
+  color: string;
+  description: string;
+  effects: FormationEffect[];
+}
+
+export interface FormationTable {
+  formations: FormationData[];
+}
+
+/** 판정 결과. unitIds는 이 진법 보너스를 받는 유닛 인스턴스. */
+export interface FormationInfo extends FormationData {
+  unitIds: string[];
+}
+
+// ── 비급서 ────────────────────────────────────────────────
+
+export type ScrollStat =
+  | 'attackPercent'
+  | 'armor'
+  | 'critChance'
+  | 'critDamage'
+  | 'skillDamage'
+  | 'energyRegen'
+  | 'damageReduction'
+  | 'frontShield'
+  | 'attackSpeed'
+  | 'lifesteal'
+  | 'healPercent';
+
+export type ScrollEffect =
+  | { kind: 'combat'; stat: ScrollStat; value: number; scope: 'all' | 'frontline' }
+  | { kind: 'gold'; amount: number }
+  | { kind: 'benchStarUp' }
+  | { kind: 'sectCount'; value: number };
+
+export interface ScrollData {
+  id: string;
+  name: string;
+  hanja: string;
+  color: string;
+  tag: string;
+  description: string;
+  effects: ScrollEffect[];
+}
+
+export interface ScrollTable {
+  offerRounds: number[];
+  choices: number;
+  scrolls: ScrollData[];
+}
+
+/** 이미 습득한 비급서. sectCount 효과는 획득 시점에 문파를 확정해 둔다. */
+export interface ActiveScroll {
+  id: string;
+  name: string;
+  hanja: string;
+  color: string;
+  tag: string;
+  description: string;
+  sectId?: SectId;
 }
 
 // ── 보드 · 스테이지 ───────────────────────────────────────
@@ -163,6 +251,11 @@ export interface ShopOdds {
   odds: [number, number, number];
 }
 
+export interface BoardCapRule {
+  fromRound: number;
+  cap: number;
+}
+
 export interface BalanceData {
   starMultipliers: {
     hp: [number, number, number];
@@ -183,6 +276,8 @@ export interface BalanceData {
     interestPer10Gold: number;
     maxInterest: number;
     shopOddsByRound: ShopOdds[];
+    sellMultipliers: [number, number, number];
+    boardCapByRound: BoardCapRule[];
   };
   combat: {
     critMultiplier: number;
@@ -193,13 +288,25 @@ export interface BalanceData {
     maxEnergyPerSecond: number;
     tickSeconds: number;
     maxBattleSeconds: number;
+    snapshotSeconds: number;
     frontRows: number[];
+    poisonTickSeconds: number;
+    taoistPulseSeconds: number;
+    frenzyHpThreshold: number;
+    assassinJumpRow: number;
+    speedOptions: number[];
+    critBurstRadius: number;
+    maxPoisonStacks: number;
+  };
+  save: {
+    key: string;
+    version: number;
   };
 }
 
 // ── 런타임 상태 ───────────────────────────────────────────
 
-export type GamePhase = 'prep' | 'combat' | 'result' | 'victory' | 'defeat';
+export type GamePhase = 'prep' | 'combat' | 'result' | 'scroll' | 'victory' | 'defeat';
 
 export interface ShopSlot {
   unitId: string | null;
@@ -221,11 +328,32 @@ export interface ActiveSynergy {
   nextAt: number | null;
 }
 
+export interface RoundResult {
+  outcome: BattleOutcome;
+  round: number;
+  roundName: string;
+  goldGained: number;
+  interest: number;
+  livesLost: number;
+  finalRound: boolean;
+}
+
+/** 저장 파일(localStorage) 스키마 */
+export interface SaveData {
+  version: number;
+  bestRound: number;
+  bestRoundName: string;
+  victories: number;
+  runs: number;
+  updatedAt: string;
+}
+
 export interface GameState {
   phase: GamePhase;
   round: number;
   totalRounds: number;
   stageName: string;
+  stageDescription: string;
   gold: number;
   lives: number;
   level: number;
@@ -236,4 +364,78 @@ export interface GameState {
   bench: (PlacedUnit | null)[];
   shop: ShopSlot[];
   synergies: ActiveSynergy[];
+  formations: FormationInfo[];
+  scrolls: ActiveScroll[];
+  scrollOffer: ScrollData[] | null;
+  battle: BattleResult | null;
+  lastResult: RoundResult | null;
+  /** 여분 instanceId 발급용 카운터 */
+  serial: number;
+}
+
+// ── 전투 ──────────────────────────────────────────────────
+
+export type BattleOutcome = 'win' | 'lose' | 'draw';
+
+export interface BattleSnapshotUnit {
+  id: string;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  energy: number;
+  maxEnergy: number;
+  alive: boolean;
+  stun: boolean;
+}
+
+export interface BattleSnapshot {
+  t: number;
+  units: BattleSnapshotUnit[];
+}
+
+export type BattleEvent =
+  | { t: number; kind: 'attack'; from: string; to: string; ranged: boolean; color: string }
+  | {
+      t: number;
+      kind: 'damage';
+      from: string | null;
+      to: string;
+      amount: number;
+      crit: boolean;
+      source: 'attack' | 'skill' | 'poison' | 'burst' | 'third';
+      color: string;
+    }
+  | { t: number; kind: 'heal'; from: string | null; to: string; amount: number }
+  | { t: number; kind: 'shield'; to: string; amount: number }
+  | { t: number; kind: 'skill'; from: string; name: string; color: string; hanja: string }
+  | { t: number; kind: 'stun'; to: string }
+  | { t: number; kind: 'poison'; to: string; stacks: number }
+  | { t: number; kind: 'death'; to: string; color: string }
+  | { t: number; kind: 'start' }
+  | { t: number; kind: 'end'; outcome: BattleOutcome };
+
+export interface BattleUnitInfo {
+  id: string;
+  side: Side;
+  name: string;
+  glyph: string;
+  color: string;
+  star: UnitStar;
+  boss: boolean;
+  sect?: SectId;
+  classId?: ClassId;
+}
+
+export interface BattleResult {
+  outcome: BattleOutcome;
+  seconds: number;
+  snapshots: BattleSnapshot[];
+  events: BattleEvent[];
+  units: Record<string, BattleUnitInfo>;
+  allyAlive: number;
+  enemyAlive: number;
+  allyHpRatio: number;
+  enemyHpRatio: number;
 }

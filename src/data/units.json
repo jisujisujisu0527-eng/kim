@@ -24,7 +24,31 @@
         "name": "화산검법",
         "description": "전방의 적 1명에게 공격력 180% 피해",
         "energyCost": 80,
-        "effects": [{ "kind": "damage", "target": "nearest", "power": 1.8 }]
+        "effects": [
+          {
+            "kind": "damage",
+            "target": "nearest",
+            "power": 1.8
+          }
+        ],
+        "awakened": {
+          "id": "maehwa_24sword",
+          "name": "이십사수매화검법",
+          "description": "매화 검기가 연쇄한다. 적 1명에게 공격력 260% 피해, 주변 1칸에 140% 검기",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 2.6
+            },
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 1.4,
+              "radius": 1
+            }
+          ]
+        }
       }
     },
     {
@@ -51,8 +75,37 @@
         "description": "3초간 받는 피해 35% 감소",
         "energyCost": 90,
         "effects": [
-          { "kind": "buff", "target": "self", "stat": "damageReduction", "value": 0.35, "duration": 3 }
-        ]
+          {
+            "kind": "buff",
+            "target": "self",
+            "stat": "damageReduction",
+            "value": 0.35,
+            "duration": 3
+          }
+        ],
+        "awakened": {
+          "id": "nahan_sajahu",
+          "name": "나한권·사자후",
+          "description": "적 1명에게 공격력 160% 피해와 1.8초 기절, 자신에게 최대 체력 30% 보호막",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 1.6
+            },
+            {
+              "kind": "stun",
+              "target": "nearest",
+              "duration": 1.8
+            },
+            {
+              "kind": "shield",
+              "target": "self",
+              "ratio": 0.3,
+              "duration": 4
+            }
+          ]
+        }
       }
     },
     {
@@ -79,8 +132,34 @@
         "description": "적 1명에게 3초 독 부여 (초당 공격력 20%, 최대 3중첩)",
         "energyCost": 70,
         "effects": [
-          { "kind": "poison", "target": "nearest", "duration": 3, "dpsRatio": 0.2, "maxStacks": 3 }
-        ]
+          {
+            "kind": "poison",
+            "target": "nearest",
+            "duration": 3,
+            "dpsRatio": 0.2,
+            "maxStacks": 3
+          }
+        ],
+        "awakened": {
+          "id": "mancheon_hwau",
+          "name": "만천화우",
+          "description": "적 3명에게 5초 독(초당 공격력 30%, 최대 5중첩)과 120% 피해",
+          "effects": [
+            {
+              "kind": "poison",
+              "target": "nearest",
+              "duration": 5,
+              "dpsRatio": 0.3,
+              "maxStacks": 5,
+              "targets": 3
+            },
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 1.2
+            }
+          ]
+        }
       }
     },
     {
@@ -106,7 +185,34 @@
         "name": "태극치유",
         "description": "체력이 가장 낮은 아군 1명을 공격력 220%만큼 회복",
         "energyCost": 80,
-        "effects": [{ "kind": "heal", "target": "lowestHpAlly", "ratio": 2.2, "targets": 1 }]
+        "effects": [
+          {
+            "kind": "heal",
+            "target": "lowestHpAlly",
+            "ratio": 2.2,
+            "targets": 1
+          }
+        ],
+        "awakened": {
+          "id": "taegeuk_singong",
+          "name": "태극신공·제운종",
+          "description": "아군 3명을 공격력 220% 회복, 최대 체력 15% 보호막",
+          "effects": [
+            {
+              "kind": "heal",
+              "target": "lowestHpAlly",
+              "ratio": 2.2,
+              "targets": 3
+            },
+            {
+              "kind": "shield",
+              "target": "allies",
+              "ratio": 0.15,
+              "duration": 4,
+              "targets": 3
+            }
+          ]
+        }
       }
     },
     {
@@ -132,7 +238,32 @@
         "name": "매화검",
         "description": "적 1명에게 공격력 200% 피해, 치명타 시 주변 1칸에 검기 80% 피해",
         "energyCost": 80,
-        "effects": [{ "kind": "damage", "target": "nearest", "power": 2.0, "radius": 1 }]
+        "effects": [
+          {
+            "kind": "damage",
+            "target": "nearest",
+            "power": 2.0,
+            "radius": 1
+          }
+        ],
+        "awakened": {
+          "id": "maehwa_24sword",
+          "name": "이십사수매화검법",
+          "description": "24초식 연격. 적 1명에게 공격력 300% 피해, 주변 1칸에 160% 검기",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 3.0
+            },
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 1.6,
+              "radius": 1
+            }
+          ]
+        }
       }
     },
     {
@@ -159,9 +290,34 @@
         "description": "적 1명에게 공격력 150% 피해 + 1초 기절",
         "energyCost": 90,
         "effects": [
-          { "kind": "damage", "target": "nearest", "power": 1.5 },
-          { "kind": "stun", "target": "nearest", "duration": 1 }
-        ]
+          {
+            "kind": "damage",
+            "target": "nearest",
+            "power": 1.5
+          },
+          {
+            "kind": "stun",
+            "target": "nearest",
+            "duration": 1
+          }
+        ],
+        "awakened": {
+          "id": "nahan_sajahu",
+          "name": "나한권·사자후",
+          "description": "적 1명에게 공격력 220% 피해와 2초 기절",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 2.2
+            },
+            {
+              "kind": "stun",
+              "target": "nearest",
+              "duration": 2
+            }
+          ]
+        }
       }
     },
     {
@@ -188,8 +344,35 @@
         "description": "적 3명에게 4초 독 부여 (초당 공격력 25%, 최대 2중첩)",
         "energyCost": 75,
         "effects": [
-          { "kind": "poison", "target": "nearest", "duration": 4, "dpsRatio": 0.25, "maxStacks": 2, "targets": 3 }
-        ]
+          {
+            "kind": "poison",
+            "target": "nearest",
+            "duration": 4,
+            "dpsRatio": 0.25,
+            "maxStacks": 2,
+            "targets": 3
+          }
+        ],
+        "awakened": {
+          "id": "mancheon_hwau",
+          "name": "만천화우",
+          "description": "적 4명에게 5초 독(초당 공격력 30%, 최대 5중첩)과 150% 피해",
+          "effects": [
+            {
+              "kind": "poison",
+              "target": "nearest",
+              "duration": 5,
+              "dpsRatio": 0.3,
+              "maxStacks": 5,
+              "targets": 4
+            },
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 1.5
+            }
+          ]
+        }
       }
     },
     {
@@ -215,7 +398,27 @@
         "name": "혈마공",
         "description": "적 1명에게 공격력 200% 피해, 피해량의 50%를 회복",
         "energyCost": 85,
-        "effects": [{ "kind": "drain", "target": "nearest", "power": 2.0, "healRatio": 0.5 }]
+        "effects": [
+          {
+            "kind": "drain",
+            "target": "nearest",
+            "power": 2.0,
+            "healRatio": 0.5
+          }
+        ],
+        "awakened": {
+          "id": "cheonma_singong",
+          "name": "천마신공",
+          "description": "적 1명의 기혈을 빨아들인다. 공격력 240% 피해, 피해량의 70% 회복",
+          "effects": [
+            {
+              "kind": "drain",
+              "target": "nearest",
+              "power": 2.4,
+              "healRatio": 0.7
+            }
+          ]
+        }
       }
     },
     {
@@ -241,7 +444,33 @@
         "name": "화산폭렬검",
         "description": "전방 부채꼴 2칸에 공격력 220% 피해",
         "energyCost": 90,
-        "effects": [{ "kind": "damage", "target": "frontArc", "power": 2.2, "radius": 2 }]
+        "effects": [
+          {
+            "kind": "damage",
+            "target": "frontArc",
+            "power": 2.2,
+            "radius": 2
+          }
+        ],
+        "awakened": {
+          "id": "maehwa_24sword",
+          "name": "이십사수매화검법",
+          "description": "전방 부채꼴 2칸에 공격력 260% 피해, 주변 1칸에 120% 검기",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "frontArc",
+              "power": 2.6,
+              "radius": 2
+            },
+            {
+              "kind": "damage",
+              "target": "nearest",
+              "power": 1.2,
+              "radius": 1
+            }
+          ]
+        }
       }
     },
     {
@@ -268,9 +497,39 @@
         "description": "공격력이 가장 높은 적에게 공격력 300% 피해 + 5중첩 독",
         "energyCost": 85,
         "effects": [
-          { "kind": "damage", "target": "highestAtk", "power": 3.0 },
-          { "kind": "poison", "target": "highestAtk", "duration": 6, "dpsRatio": 0.15, "maxStacks": 5 }
-        ]
+          {
+            "kind": "damage",
+            "target": "highestAtk",
+            "power": 3.0
+          },
+          {
+            "kind": "poison",
+            "target": "highestAtk",
+            "duration": 6,
+            "dpsRatio": 0.15,
+            "maxStacks": 5
+          }
+        ],
+        "awakened": {
+          "id": "mancheon_hwau",
+          "name": "만천화우",
+          "description": "공격력이 가장 높은 적 2명에게 320% 피해와 5초 독",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "highestAtk",
+              "power": 3.2
+            },
+            {
+              "kind": "poison",
+              "target": "highestAtk",
+              "duration": 5,
+              "dpsRatio": 0.25,
+              "maxStacks": 5,
+              "targets": 2
+            }
+          ]
+        }
       }
     },
     {
@@ -297,10 +556,54 @@
         "description": "5초간 공격속도 +50%·흡혈 +20%, 주변 적에게 공격력 100% 피해",
         "energyCost": 80,
         "effects": [
-          { "kind": "buff", "target": "self", "stat": "attackSpeed", "value": 0.5, "duration": 5 },
-          { "kind": "buff", "target": "self", "stat": "lifesteal", "value": 0.2, "duration": 5 },
-          { "kind": "damage", "target": "nearest", "power": 1.0, "radius": 2 }
-        ]
+          {
+            "kind": "buff",
+            "target": "self",
+            "stat": "attackSpeed",
+            "value": 0.5,
+            "duration": 5
+          },
+          {
+            "kind": "buff",
+            "target": "self",
+            "stat": "lifesteal",
+            "value": 0.2,
+            "duration": 5
+          },
+          {
+            "kind": "damage",
+            "target": "nearest",
+            "power": 1.0,
+            "radius": 2
+          }
+        ],
+        "awakened": {
+          "id": "cheonma_singong",
+          "name": "천마신공",
+          "description": "전방 3칸에 180% 피해, 5초간 공속 +60%·흡혈 +30%",
+          "effects": [
+            {
+              "kind": "damage",
+              "target": "frontArc",
+              "power": 1.8,
+              "radius": 3
+            },
+            {
+              "kind": "buff",
+              "target": "self",
+              "stat": "attackSpeed",
+              "value": 0.6,
+              "duration": 5
+            },
+            {
+              "kind": "buff",
+              "target": "self",
+              "stat": "lifesteal",
+              "value": 0.3,
+              "duration": 5
+            }
+          ]
+        }
       }
     },
     {
@@ -326,7 +629,42 @@
         "name": "태을진법",
         "description": "아군 3명에게 최대 체력 20% 보호막 4초",
         "energyCost": 100,
-        "effects": [{ "kind": "shield", "target": "allies", "ratio": 0.2, "duration": 4, "targets": 3 }]
+        "effects": [
+          {
+            "kind": "shield",
+            "target": "allies",
+            "ratio": 0.2,
+            "duration": 4,
+            "targets": 3
+          }
+        ],
+        "awakened": {
+          "id": "taegeuk_singong",
+          "name": "태극신공·제운종",
+          "description": "아군 4명에게 최대 체력 30% 보호막, 2명 회복, 내공 회복 +50%",
+          "effects": [
+            {
+              "kind": "shield",
+              "target": "allies",
+              "ratio": 0.3,
+              "duration": 5,
+              "targets": 4
+            },
+            {
+              "kind": "heal",
+              "target": "lowestHpAlly",
+              "ratio": 1.2,
+              "targets": 2
+            },
+            {
+              "kind": "buff",
+              "target": "allies",
+              "stat": "energyRegen",
+              "value": 0.5,
+              "duration": 5
+            }
+          ]
+        }
       }
     }
   ]

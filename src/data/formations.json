@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "formations": [
+    {
+      "id": "ilja",
+      "name": "일자진",
+      "hanja": "一字陣",
+      "type": "line",
+      "color": "#D9A441",
+      "description": "한 줄에 3명 이상 — 그 줄 공격력 +10%",
+      "effects": [{ "kind": "attackPercent", "value": 0.1, "scope": "row" }]
+    },
+    {
+      "id": "samjae",
+      "name": "삼재진",
+      "hanja": "三才陣",
+      "type": "triangle",
+      "color": "#4FB06D",
+      "description": "전열 3명이 삼각형 — 전열 방어력 +15",
+      "effects": [{ "kind": "armor", "value": 15, "scope": "triangle" }]
+    },
+    {
+      "id": "sabang",
+      "name": "사방진",
+      "hanja": "四方陣",
+      "type": "corners",
+      "color": "#5B8DEF",
+      "description": "네 모서리에 4명 — 아군 내공 회복 +20%",
+      "effects": [{ "kind": "energyRegen", "value": 0.2, "scope": "all" }]
+    },
+    {
+      "id": "hakik",
+      "name": "학익진",
+      "hanja": "鶴翼陣",
+      "type": "wings",
+      "color": "#B03A5B",
+      "description": "좌우 2:2 날개 — 아군 치명타 확률 +10%",
+      "effects": [{ "kind": "critChance", "value": 0.1, "scope": "all" }]
+    }
+  ]
+}

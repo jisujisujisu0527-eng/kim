@@ -2,8 +2,12 @@ import unitsJson from './units.json';
 import synergiesJson from './synergies.json';
 import stagesJson from './stages.json';
 import balanceJson from './balance.json';
+import scrollsJson from './scrolls.json';
+import formationsJson from './formations.json';
 import type {
   BalanceData,
+  FormationTable,
+  ScrollTable,
   StageTable,
   SynergyTable,
   UnitData,
@@ -20,6 +24,8 @@ export interface GameData {
   synergies: SynergyTable;
   stages: StageTable;
   balance: BalanceData;
+  scrolls: ScrollTable;
+  formations: FormationTable;
 }
 
 export function loadGameData(): GameData {
@@ -30,6 +36,8 @@ export function loadGameData(): GameData {
     synergies: synergiesJson as SynergyTable,
     stages: stagesJson as StageTable,
     balance: balanceJson as unknown as BalanceData,
+    scrolls: scrollsJson as unknown as ScrollTable,
+    formations: formationsJson as unknown as FormationTable,
   };
 }
 

@@ -19,3 +19,6 @@ Thumbs.db
 
 # Vite
 .vite/
+
+# 테스트/개발 스크래치
+tmp/

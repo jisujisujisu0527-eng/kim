@@ -1,16 +1,18 @@
 {
   "name": "murim-autobattler",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "세로형 무협 문파 시너지 오토배틀러 (1인 인디 게임)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "mkdir -p tmp && esbuild tests/engine.test.ts --bundle --platform=node --format=esm --outfile=tmp/engine.test.mjs --log-level=warning && node tmp/engine.test.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
     "typescript": "~5.7.3",
     "vite": "^6.0.11"
   }

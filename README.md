@@ -8,23 +8,30 @@
 
 한 판 흐름은 **정비(영입·합성·배치) → 자동 비무 → 보상**이고, 5라운드 중보스와 10라운드 최종보스를 넘으면 1차 완결입니다. 자세한 규칙은 [`docs/GDD.md`](docs/GDD.md), 개발 규칙은 [`CLAUDE.md`](CLAUDE.md)를 봐 주세요.
 
-## 현재 상태 — 2단계 완료
+## 현재 상태 — 3단계(Greybox 코어 전투) 완료
 
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
 | 1 | 기획서(GDD)·완결 기준 확정 | ✅ |
 | 2 | 저장소 뼈대 · 데이터(JSON) · 세로 화면 레이아웃 · Pages 배포 | ✅ |
-| 3 | Greybox 전투 루프 (배치·자동 전투·라운드 진행) | ⏭ 다음 |
-| 4 | 아트·사운드 톤 통일 (2등신 치비 도트) | 예정 |
-| 5 | 콘텐츠 확장 · 세이브 · 폴리싱 | 예정 |
+| 3 | Greybox 전투 루프 (상점·합성·배치·자동 전투·라운드 진행) | ✅ |
+| 4 | 아트·사운드 톤 통일 (2등신 치비 도트) | ⏭ 다음 |
+| 5 | 콘텐츠 확장 · 세이브 확장 · 폴리싱 | 예정 |
 | 6 | 테스트 배포 · 피드백 | 예정 |
 
-2단계 산출물은 **화면 뼈대**입니다. 상단 라운드/골드/생명 바, 적·아군 4×4 진형, 시너지 뱃지, 하단 대기석 4칸·상점 4칸이 실제 데이터로 그려지고, 3단계에서 여기에 조작과 전투 로직만 얹으면 됩니다. (상점 리롤·배치는 아직 비활성)
+3단계에서 **한 판이 끝까지 돌아갑니다.**
 
-기획에는 3대 특수 시스템도 확정돼 있습니다 — **비급서**(3·6·9R 3택1), **진법**(일자진·삼재진 등 배치 보너스), **화경**(3성 각성 오라·강화 무공). 아트는 **2등신 치비 도트 무협**이며 확정 시트는 [`docs/assets/concept-sects.png`](docs/assets/concept-sects.png)입니다.
+- **정비**: 상점 4칸 구매(골드 차감 → 대기석), 리롤 2G, 선택 판매, 대기석 ↔ 4×4 진형 이동(탭 + 드래그)
+- **합성**: 같은 유닛 3명 → 자동 승급 (1성 → 2성 → **3성 화경**), 승급 토스트·오라 표시
+- **특수 시스템**: 비급서(3·6·9R 3택1, 11종), 진법(일자진·삼재진·사방진·학익진 실시간 판정), 화경(3성 전용 무공 교체)
+- **비무**: 틱 기반 자동 전투(이동·기본 공격·내공·무공·독·보호막·기절·흡혈), 1×/2× 배속, 데미지 숫자·검기·무공 컷인, 5R 혈마대주·10R 천마 보스전
+- **결과**: 승리 보상(라운드 보상 + 이자)·패배 생명 차감·10R 클리어/게임오버 화면, `localStorage` 최고 기록, 다시 시작
 
-- 기본 화면(1라운드): <https://jisujisujisu0527-eng.github.io/kim/>
-- 예시 진형 미리보기(5라운드 중보스전): <https://jisujisujisu0527-eng.github.io/kim/?demo=1>
+### 바로 확인해 보기
+
+- 기본(1라운드): <https://jisujisujisu0527-eng.github.io/kim/>
+- 5라운드 중보스전 예시 진형: <https://jisujisujisu0527-eng.github.io/kim/?demo=1>
+- 개발용 라운드 점프: `?round=6` (비급서·보스전을 바로 확인), `?seed=1234` (상점·전투 고정)
 
 ## 로컬 실행
 
@@ -33,9 +40,29 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # 타입 검사 + dist/ 빌드
 npm run preview  # 빌드 결과 미리보기
+npm test         # 엔진 회귀 테스트 (합성·진법·전투·비급서·라운드·저장)
 ```
 
 Node.js 20 이상을 권장합니다. `npm run build`는 `tsc --noEmit`을 먼저 돌리므로 타입 오류가 있으면 배포되지 않습니다.
+
+브라우저 검증은 `tests/ui_test.py`(Playwright, 430×764)로 합니다. 로컬에 Playwright와 Chromium이 필요합니다.
+
+```bash
+pip install playwright && playwright install chromium
+python3 tests/ui_test.py
+```
+
+## 조작
+
+| 동작 | 방법 |
+| --- | --- |
+| 영입 | 상점 카드 탭 |
+| 선택 | 유닛(진형·대기석) 탭 |
+| 이동 | 선택 후 빈 칸 탭, 또는 유닛을 다른 칸으로 드래그 |
+| 판매 | 유닛 선택 → 하단 액션 바 `판매` |
+| 리롤 | 상점 헤더 `리롤 2🪙` |
+| 비무 | 하단 `비무 시작` |
+| 배속 | 전투 중 `×1 / ×2`, `끝까지`로 즉시 종료 |
 
 ## 프로젝트 구조
 
@@ -43,27 +70,49 @@ Node.js 20 이상을 권장합니다. `npm run build`는 `tsc --noEmit`을 먼�
 .
 ├─ index.html                 세로 앱 viewport 설정
 ├─ src/
-│  ├─ main.ts                 진입점 (데이터 로드 → 상태 생성 → 렌더)
+│  ├─ main.ts                 진입점 (상태 보관 + 조작 연결 + 전투 재생)
+│  ├─ storage.ts              localStorage 최고 기록
 │  ├─ style.css               세로 9:16 프레임·보드·상점 스타일
-│  ├─ types/game.ts           유닛·시너지·보드·상태 타입
+│  ├─ types/game.ts           유닛·시너지·전투·상태 타입
 │  ├─ data/
-│  │  ├─ units.json           유닛 12종 (스탯·무공)
+│  │  ├─ units.json           유닛 12종 (스탯·무공·화경 무공)
 │  │  ├─ synergies.json       문파 5종·병종 4종 시너지
 │  │  ├─ stages.json          10라운드 적 편성 + 보스 2종
+│  │  ├─ scrolls.json         비급서 11종
+│  │  ├─ formations.json      진법 4종
 │  │  ├─ balance.json         경제·전투 상수, 성급 배율, 상점 확률
 │  │  └─ index.ts             JSON 로더 (타입 캐스팅은 여기서만)
 │  ├─ engine/                 순수 게임 로직 (DOM 접근 금지)
-│  │  ├─ board.ts             4×4 보드 인덱스·전열 판정
+│  │  ├─ board.ts             보드 인덱스·전열 판정
 │  │  ├─ synergy.ts           진형 → 발동 시너지 계산
 │  │  ├─ shop.ts              라운드별 확률표·상점 리롤
-│  │  └─ state.ts             초기 상태·라운드 적 배치·데모 상태
-│  └─ render/screen.ts        상태 → 화면 (HTML 템플릿)
+│  │  ├─ placement.ts         구매·리롤·판매·이동·3합체
+│  │  ├─ formation.ts         진법 판정
+│  │  ├─ rules.ts             시너지·진법·비급서 → 전투 보정치
+│  │  ├─ battle.ts            틱 기반 전투 시뮬레이션(스냅샷+이벤트)
+│  │  ├─ round.ts             라운드 진행·보상·생명·비급서 분기
+│  │  ├─ scroll.ts            비급서 3택1·적용
+│  │  ├─ rng.ts               시드 난수(개발용)
+│  │  └─ state.ts             초기 상태·라운드 적 배치·데모/디버그 상태
+│  └─ render/
+│     ├─ screen.ts            상태 → 화면 (HTML 템플릿)
+│     ├─ battle-player.ts     전투 스냅샷 재생 + 캔버스 이펙트
+│     ├─ input.ts             Pointer Events 탭·드래그
+│     └─ extra.css            3단계 UI(전투 레이어·오버레이·토스트)
+├─ tests/
+│  ├─ engine.test.ts          엔진 회귀 테스트 (npm test)
+│  └─ ui_test.py              Playwright 실조작 검증
 └─ docs/ci/deploy-pages.yml   (선택) main 푸시 시 Pages 자동 배포 워크플로 원본
 ```
 
 ## 데이터를 고칠 때
 
 밸런스는 코드가 아니라 `src/data/*.json`에서 고칩니다. 유닛을 추가하면 `units.json`에만 넣으면 상점·시너지 계산·화면에 자동으로 반영됩니다. 타입은 `src/types/game.ts`가 기준입니다.
+
+- 전투 수치: `balance.json`의 `combat`
+- 출전 인원 상한: `balance.json`의 `economy.boardCapByRound`
+- 비급서: `scrolls.json` (`effects.kind`는 `engine/scroll.ts`, 전투 효과는 `engine/rules.ts`)
+- 진법 조건: `engine/formation.ts`(모양 판정) + `formations.json`(이름·설명·효과)
 
 ## 배포
 
