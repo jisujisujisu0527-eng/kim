@@ -110,10 +110,22 @@ npm run typecheck  # 타입만 검사
 
 ## 9. 배포
 
-- `main`에 푸시 → `.github/workflows/deploy.yml`이 `npm ci && npm run build` 후 Pages 배포.
-- Pages Source는 **GitHub Actions**. (저장소 Settings → Pages)
-- 배포 실패 시 `gh run list -R jisujisujisu0527-eng/kim`으로 확인.
+- 사이트: <https://jisujisujisu0527-eng.github.io/kim/>
+- **현재 Pages 소스는 `gh-pages` 브랜치**(Deploy from a branch)이고, `main`에는 빌드 산출물을 올리지 않는다.
+- 자동 배포 워크플로 원본은 `docs/ci/deploy-pages.yml`. 활성화하려면 본인 계정으로 `.github/workflows/deploy.yml`로 복사해 커밋·푸시한다(Pickle 앱 토큰에는 `workflows` 권한이 없어 대신 푸시할 수 없다).
+- 워크플로는 `main` 푸시 → `npm ci && npm run build` → `dist/`를 `gh-pages`로 force push. Pages 소스를 바꾸지 않아도 된다.
+- 워크플로 없이 수동 배포:
+
+```bash
+npm run build && touch dist/.nojekyll
+cd dist && git init -q -b gh-pages && git add -A && git commit -q -m deploy \
+  && git push -f https://github.com/jisujisujisu0527-eng/kim.git gh-pages
+```
+
 - `vite.config.ts`의 `base: './'`는 `/kim/` 하위 경로 배포에서도 동작한다. 클라이언트 라우팅을 넣게 되면 그때 `base: '/kim/'`로 바꾼다.
+- 배포 실패 시 `gh run list -R jisujisujisu0527-eng/kim`(Actions 사용 시) 또는 `gh api repos/jisujisujisu0527-eng/kim/pages/builds/latest`로 확인.
+
+> 권한 메모: 이 저장소를 다루는 Pickle GitHub 앱에는 저장소 생성·`workflows` 파일 쓰기·Pages 설정 권한이 없다. 코드 푸시(일반 파일)와 브랜치 생성은 가능하므로, 위 두 가지만 본인 계정에서 하면 된다.
 
 ## 10. 다음 작업 (3단계 Greybox)
 

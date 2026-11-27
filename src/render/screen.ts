@@ -85,8 +85,18 @@ function renderZone(side: 'ally' | 'enemy', state: GameState, data: GameData): s
       </div>
       <div class="board board-${side}">
         ${renderCells(side, board, data)}
+        ${side === 'ally' && count === 0 ? emptyAllyHint() : ''}
       </div>
     </section>
+  `;
+}
+
+function emptyAllyHint(): string {
+  return `
+    <div class="board-hint">
+      <b>아군 진형이 비어 있어요</b>
+      <span>3단계에서 배치가 연결됩니다</span>
+    </div>
   `;
 }
 

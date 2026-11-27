@@ -56,7 +56,7 @@ Node.js 20 이상을 권장합니다. `npm run build`는 `tsc --noEmit`을 먼�
 │  │  ├─ shop.ts              라운드별 확률표·상점 리롤
 │  │  └─ state.ts             초기 상태·라운드 적 배치·데모 상태
 │  └─ render/screen.ts        상태 → 화면 (HTML 템플릿)
-└─ .github/workflows/deploy.yml   main 푸시 시 Pages 자동 배포
+└─ docs/ci/deploy-pages.yml   (선택) main 푸시 시 Pages 자동 배포 워크플로 원본
 ```
 
 ## 데이터를 고칠 때
@@ -65,4 +65,24 @@ Node.js 20 이상을 권장합니다. `npm run build`는 `tsc --noEmit`을 먼�
 
 ## 배포
 
-`main` 브랜치에 푸시하면 GitHub Actions가 `npm ci && npm run build` 후 `dist/`를 GitHub Pages로 올립니다. 최초 1회만 저장소 Settings → Pages → Source를 **GitHub Actions**로 두면 됩니다.
+현재 사이트는 **`gh-pages` 브랜치 배포**로 살아 있습니다. `main`을 고친 뒤 아래처럼 빌드 결과를 `gh-pages`에 밀면 반영됩니다.
+
+```bash
+npm run build
+touch dist/.nojekyll
+cd dist && git init -q -b gh-pages && git add -A \
+  && git commit -q -m "deploy" \
+  && git push -f https://github.com/jisujisujisu0527-eng/kim.git gh-pages
+```
+
+### Actions 자동 배포로 바꾸려면
+
+자동 배포 워크플로는 `docs/ci/deploy-pages.yml`에 준비돼 있습니다. 저장소에 만든 GitHub 앱(Pickle)에는 `workflows` 권한이 없어 대신 푸시하지 못했으니, 본인 계정으로 한 번만 올리면 됩니다.
+
+```bash
+mkdir -p .github/workflows
+cp docs/ci/deploy-pages.yml .github/workflows/deploy.yml
+git add .github && git commit -m "ci: Pages 자동 배포" && git push
+```
+
+이 워크플로는 `main` 푸시 시 빌드해서 `gh-pages` 브랜치로 밀어 넣습니다(Pages 소스를 바꿀 필요 없음).

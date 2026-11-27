@@ -33,11 +33,17 @@ export function rollShop(data: GameData, round: number, slotCount: number, rng: 
     pool.set(unit.cost, list);
   }
 
+  const picked: string[] = [];
+
   return Array.from({ length: slotCount }, () => {
     const cost = rollCost(odds, rng);
     const candidates = pool.get(cost) ?? [];
     if (candidates.length === 0) return { unitId: null, sold: true };
-    const picked = candidates[Math.floor(rng() * candidates.length)];
-    return { unitId: picked ?? null, sold: false };
+    // 같은 상점 안에서는 가능하면 다른 유닛이 나오게 한다(중복은 풀이 좁을 때만).
+    const fresh = candidates.filter((id) => !picked.includes(id));
+    const list = fresh.length > 0 ? fresh : candidates;
+    const chosen = list[Math.floor(rng() * list.length)] ?? null;
+    if (chosen) picked.push(chosen);
+    return { unitId: chosen, sold: false };
   });
 }
