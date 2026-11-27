@@ -471,7 +471,11 @@ function renderOverlay(state: GameState, data: GameData, best: SaveData): string
           <h2 class="result-title">${victory ? '무림의 정점' : '무림에 지다'}</h2>
           <p class="panel-note">${victory ? '천마를 꺾고 무림을 구했습니다.' : '생명이 다했습니다. 다시 도전해 보세요.'}</p>
           <div class="record-box">
-            <div><span>최고 기록</span><b>${best.bestRound}라운드${best.bestRoundName ? ` · ${best.bestRoundName}` : ''}</b></div>
+            <div><span>최고 기록</span><b>${
+              best.bestRound > 0
+                ? `${best.bestRound}라운드${best.bestRoundName ? ` · ${best.bestRoundName}` : ''}`
+                : '기록 없음'
+            }</b></div>
             <div><span>클리어</span><b>${best.victories}회</b></div>
           </div>
           <button class="primary-btn" type="button" data-act="restart">다시 시작</button>
