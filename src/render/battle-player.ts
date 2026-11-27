@@ -229,7 +229,15 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
         const to = unitPos(event.to);
         if (!to) break;
         const color =
-          event.source === 'poison' ? '#b18cff' : event.crit ? '#ffd76a' : event.source === 'skill' ? '#ffe6c2' : '#ffffff';
+          event.source === 'poison'
+            ? '#b18cff'
+            : event.crit
+              ? '#ffd76a'
+              : event.source === 'skill'
+                ? '#ffe6c2'
+                : event.source === 'counter'
+                  ? '#9fe3ff'
+                  : '#ffffff';
         const drift = ((floaters.length % 3) - 1) * 9;
         floaters.push({
           pos: { x: to.x + drift + (Math.random() - 0.5) * 6, y: to.y - 10 },
@@ -273,6 +281,12 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
         const to = unitPos(event.to);
         if (!to) break;
         floaters.push({ pos: { x: to.x, y: to.y - 22 }, text: '기절', color: '#ffe08a', start: now, life: 700, size: 12 });
+        break;
+      }
+      case 'evade': {
+        const to = unitPos(event.to);
+        if (!to) break;
+        floaters.push({ pos: { x: to.x, y: to.y - 14 }, text: '회피', color: '#9fe3ff', start: now, life: 650, size: 11 });
         break;
       }
       case 'death': {

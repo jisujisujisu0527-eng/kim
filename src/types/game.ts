@@ -64,6 +64,15 @@ export interface UnitSkill {
   awakened?: AwakenedSkill;
 }
 
+export interface UnitPassive {
+  /** 회피 확률(0~1). 회피하면 피해 없이 내공을 얻는다. */
+  evade?: number;
+  /** 기본 공격을 받았을 때 반격할 확률(0~1). */
+  counterChance?: number;
+  /** 반격 피해 = 공격력 × 값 */
+  counterPower?: number;
+}
+
 export interface UnitData {
   id: string;
   name: string;
@@ -76,6 +85,7 @@ export interface UnitData {
   role: string;
   stats: UnitStats;
   skill: UnitSkill;
+  passive?: UnitPassive;
 }
 
 // ── 시너지 ────────────────────────────────────────────────
@@ -283,6 +293,8 @@ export interface BalanceData {
     critMultiplier: number;
     baseCritChance: number;
     minDamage: number;
+    /** 양쪽 모두에게 적용하는 피해 배율. 전투 길이를 조절한다. */
+    damageScale: number;
     energyPerAttack: number;
     energyPerHitTaken: number;
     maxEnergyPerSecond: number;
@@ -404,7 +416,7 @@ export type BattleEvent =
       to: string;
       amount: number;
       crit: boolean;
-      source: 'attack' | 'skill' | 'poison' | 'burst' | 'third';
+      source: 'attack' | 'skill' | 'poison' | 'burst' | 'third' | 'counter';
       color: string;
     }
   | { t: number; kind: 'heal'; from: string | null; to: string; amount: number }
@@ -413,6 +425,7 @@ export type BattleEvent =
   | { t: number; kind: 'stun'; to: string }
   | { t: number; kind: 'poison'; to: string; stacks: number }
   | { t: number; kind: 'death'; to: string; color: string }
+  | { t: number; kind: 'evade'; from: string; to: string }
   | { t: number; kind: 'start' }
   | { t: number; kind: 'end'; outcome: BattleOutcome };
 

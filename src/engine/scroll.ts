@@ -81,7 +81,7 @@ export function applyScroll(
 
   const merges = resolveMerges(next, data);
   for (const merge of merges) {
-    notes.push(`${merge.name} ★${merge.star}${merge.awaken ? ' 화경' : ''}`);
+    notes.push(`${merge.name} ${'★'.repeat(merge.star)}${merge.awaken ? ' 화경' : ''}`);
   }
 
   next.scrolls = [

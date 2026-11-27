@@ -84,6 +84,9 @@ interface Fighter {
   thirdStrike: number;
   backlineDamage: number;
   backlineJump: boolean;
+  evade: number;
+  counterChance: number;
+  counterPower: number;
   attacksMade: number;
   firstAttackCrit: boolean;
   skill: UnitSkill;
@@ -281,6 +284,9 @@ function makeAlly(
     thirdStrike: rule?.thirdStrike ?? 0,
     backlineDamage: rule?.backlineDamage ?? 0,
     backlineJump: rule?.backlineJump ?? false,
+    evade: unit.passive?.evade ?? 0,
+    counterChance: unit.passive?.counterChance ?? 0,
+    counterPower: unit.passive?.counterPower ?? 0,
     attacksMade: 0,
     firstAttackCrit: false,
     skill,
@@ -325,6 +331,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
   let sect: SectId | undefined;
   let classId: ClassId | undefined;
   let boss = false;
+  let passive: { evade?: number; counterChance?: number; counterPower?: number } = {};
 
   if (placed.unitId.startsWith('boss:')) {
     const bossData = data.stages.bosses.find((item) => item.id === placed.unitId.slice(5));
@@ -349,6 +356,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
           : unit.skill;
       sect = unit.sect;
       classId = unit.classId;
+      passive = unit.passive ?? {};
     }
   }
 
@@ -399,6 +407,9 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
     thirdStrike: 0,
     backlineDamage: 0,
     backlineJump: false,
+    evade: passive.evade ?? 0,
+    counterChance: passive.counterChance ?? 0,
+    counterPower: passive.counterPower ?? 0,
     attacksMade: 0,
     firstAttackCrit: false,
     skill,
@@ -596,6 +607,13 @@ function basicAttack(
     color: attacker.color,
   });
 
+  // 무당 태극검법: 가벼운 몸놀림으로 회피하고 내공을 회복한다.
+  if (target.evade > 0 && rng() < target.evade) {
+    target.energy += data.balance.combat.energyPerAttack * (1 + target.energyRegen);
+    events.push({ t, kind: 'evade', from: attacker.id, to: target.id });
+    return;
+  }
+
   const crit = attacker.firstAttackCrit || rng() < attacker.critChance;
   if (attacker.firstAttackCrit) attacker.firstAttackCrit = false;
 
@@ -628,6 +646,25 @@ function basicAttack(
   if (crit && attacker.critBurst > 0) {
     critBurst(attacker, target, t, data, events, allies, enemies);
   }
+
+  // 무당 태극검법: 흘려 받은 힘을 되돌려 준다.
+  if (
+    target.alive &&
+    target.counterChance > 0 &&
+    rng() < target.counterChance &&
+    chebyshev(attacker, target) <= attacker.range + 1
+  ) {
+    applyDamage(
+      target,
+      attacker,
+      target.atk * target.counterPower,
+      false,
+      'counter',
+      t,
+      data,
+      events,
+    );
+  }
 }
 
 /**
@@ -639,14 +676,14 @@ function applyDamage(
   target: Fighter,
   raw: number,
   crit: boolean,
-  source: 'attack' | 'skill' | 'poison' | 'burst' | 'third',
+  source: 'attack' | 'skill' | 'poison' | 'burst' | 'third' | 'counter',
   t: number,
   data: GameData,
   events: BattleEvent[],
 ): number {
   if (!target.alive) return 0;
 
-  let damage = Math.max(data.balance.combat.minDamage, raw - target.armor);
+  let damage = Math.max(data.balance.combat.minDamage, raw - target.armor) * data.balance.combat.damageScale;
   const reduction = clamp(target.dr + buffValue(target, 'damageReduction'), 0, 0.85);
   damage *= 1 - reduction;
   if (crit) damage *= target.critDamage;

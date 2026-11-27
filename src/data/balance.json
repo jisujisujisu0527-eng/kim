@@ -1,8 +1,16 @@
 {
   "version": 2,
   "starMultipliers": {
-    "hp": [1, 1.8, 3.2],
-    "atk": [1, 1.8, 3.2]
+    "hp": [
+      1,
+      1.8,
+      3.2
+    ],
+    "atk": [
+      1,
+      1.8,
+      3.2
+    ]
   },
   "economy": {
     "startingGold": 10,
@@ -18,20 +26,74 @@
     "baseRoundIncome": 5,
     "interestPer10Gold": 1,
     "maxInterest": 5,
-    "sellMultipliers": [1, 3, 9],
+    "sellMultipliers": [
+      1,
+      3,
+      9
+    ],
     "boardCapByRound": [
-      { "fromRound": 1, "cap": 3 },
-      { "fromRound": 3, "cap": 4 },
-      { "fromRound": 5, "cap": 5 },
-      { "fromRound": 7, "cap": 6 },
-      { "fromRound": 9, "cap": 7 }
+      {
+        "fromRound": 1,
+        "cap": 3
+      },
+      {
+        "fromRound": 3,
+        "cap": 4
+      },
+      {
+        "fromRound": 5,
+        "cap": 5
+      },
+      {
+        "fromRound": 7,
+        "cap": 6
+      },
+      {
+        "fromRound": 9,
+        "cap": 7
+      }
     ],
     "shopOddsByRound": [
-      { "fromRound": 1, "odds": [100, 0, 0] },
-      { "fromRound": 3, "odds": [70, 25, 5] },
-      { "fromRound": 5, "odds": [50, 35, 15] },
-      { "fromRound": 7, "odds": [35, 40, 25] },
-      { "fromRound": 9, "odds": [20, 40, 40] }
+      {
+        "fromRound": 1,
+        "odds": [
+          100,
+          0,
+          0
+        ]
+      },
+      {
+        "fromRound": 3,
+        "odds": [
+          70,
+          25,
+          5
+        ]
+      },
+      {
+        "fromRound": 5,
+        "odds": [
+          50,
+          35,
+          15
+        ]
+      },
+      {
+        "fromRound": 7,
+        "odds": [
+          35,
+          40,
+          25
+        ]
+      },
+      {
+        "fromRound": 9,
+        "odds": [
+          20,
+          40,
+          40
+        ]
+      }
     ]
   },
   "combat": {
@@ -44,14 +106,21 @@
     "tickSeconds": 0.05,
     "maxBattleSeconds": 40,
     "snapshotSeconds": 0.1,
-    "frontRows": [2, 3],
+    "frontRows": [
+      2,
+      3
+    ],
     "poisonTickSeconds": 1,
     "taoistPulseSeconds": 4,
     "frenzyHpThreshold": 0.4,
     "assassinJumpRow": 1.7,
-    "speedOptions": [1, 2],
+    "speedOptions": [
+      1,
+      2
+    ],
     "critBurstRadius": 1,
-    "maxPoisonStacks": 5
+    "maxPoisonStacks": 5,
+    "damageScale": 1.35
   },
   "save": {
     "key": "murim-autobattler.save",

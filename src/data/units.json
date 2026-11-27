@@ -213,6 +213,11 @@
             }
           ]
         }
+      },
+      "passive": {
+        "evade": 0.15,
+        "counterChance": 0.25,
+        "counterPower": 0.6
       }
     },
     {
@@ -665,6 +670,11 @@
             }
           ]
         }
+      },
+      "passive": {
+        "evade": 0.15,
+        "counterChance": 0.25,
+        "counterPower": 0.6
       }
     }
   ]

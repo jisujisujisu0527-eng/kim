@@ -3,7 +3,7 @@
  * 실행: npm run test:engine
  */
 import { loadGameData } from '../src/data';
-import { createInitialState, refresh } from '../src/engine/state';
+import { createInitialState, enemiesForRound, refresh } from '../src/engine/state';
 import { buyUnit, moveUnit, resolveMerges, sellUnit, reroll, cloneState } from '../src/engine/placement';
 import { detectFormations } from '../src/engine/formation';
 import { simulateBattle } from '../src/engine/battle';
@@ -193,6 +193,25 @@ function put(state: GameState, unitId: string, star: 1 | 2 | 3, col: number, row
   check('승패 판정 존재', ['win', 'lose', 'draw'].includes(result.outcome), result.outcome);
   console.log(`       → 결과 ${result.outcome}, ${result.seconds.toFixed(1)}초, 아군 ${result.allyAlive}명 생존`);
 
+  // 무당 패시브: 회피·반격
+  let sawEvade = false;
+  let sawCounter = false;
+  for (let seed = 1; seed <= 6; seed += 1) {
+    const mudang = createInitialState(data, createRng(seed));
+    mudang.ally = Array.from({ length: 16 }, () => null);
+    mudang.enemy = Array.from({ length: 16 }, () => null);
+    put(mudang, 'mudang_elder', 2, 1, 3);
+    put(mudang, 'mudang_taoist', 2, 2, 3);
+    mudang.enemy[12] = { instanceId: 'm1', unitId: 'sorim_monk', star: 2, cell: { col: 0, row: 3 } };
+    mudang.enemy[13] = { instanceId: 'm2', unitId: 'sorim_fist', star: 2, cell: { col: 1, row: 3 } };
+    refresh(mudang, data);
+    const res = simulateBattle(mudang, data, createRng(seed * 13));
+    if (res.events.some((e) => e.kind === 'evade')) sawEvade = true;
+    if (res.events.some((e) => e.kind === 'damage' && e.source === 'counter')) sawCounter = true;
+  }
+  check('무당 회피 발동', sawEvade);
+  check('무당 반격 발동', sawCounter);
+
   // 보스전
   const bossState = createInitialState(data, createRng(8));
   bossState.round = 5;
@@ -265,6 +284,23 @@ function put(state: GameState, unitId: string, star: 1 | 2 | 3, col: number, row
   const pick = pickScroll(state, data, state.scrollOffer?.[0]?.id ?? '', createRng(5));
   check('비급서 선택 후 4라운드', pick.state.round === 4 && pick.state.phase === 'prep');
   check('선택한 비급서 유지', pick.state.scrolls.length === 1);
+
+  // 10라운드 승리 → 엔딩
+  let final = createInitialState(data, createRng(55));
+  final.round = 10;
+  final.stageName = '최종보스 · 천마';
+  final.ally = Array.from({ length: 16 }, () => null);
+  final.enemy = enemiesForRound(data, 10);
+  put(final, 'hwasan_swordlord', 3, 1, 3);
+  put(final, 'magyo_demon', 3, 2, 3);
+  refresh(final, data);
+  final = startBattle(final, data, createRng(3));
+  check('10R 천마 보스 등장', Object.values(final.battle!.units).some((u) => u.name === '천마'));
+  final.battle!.outcome = 'win';
+  final = resolveBattle(final, data);
+  check('10R 결과는 finalRound', final.lastResult?.finalRound === true);
+  final = continueAfterResult(final, data, createRng(6));
+  check('10R 승리 → 엔딩 화면', final.phase === 'victory', final.phase);
 
   // 패배 시 생명 차감
   let losing = createInitialState(data, createRng(12));

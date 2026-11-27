@@ -100,11 +100,12 @@ function refOf(instanceId: string): UnitRef | null {
 
 function apply(result: ActionResult, options: { keepSelection?: boolean } = {}): void {
   state = refresh(result.state, data);
+  if (!options.keepSelection) ui.selected = null;
+  // 화면을 먼저 다시 그린 뒤 토스트를 띄운다(재렌더가 토스트를 지우지 않도록).
+  draw();
   if (!result.ok && result.message) toast(result.message, 'warn');
   else if (result.message) toast(result.message);
   for (const merge of result.merges) toastMerge(merge);
-  if (!options.keepSelection) ui.selected = null;
-  draw();
 }
 
 function onTap(zone: 'board' | 'bench', index: number): void {
@@ -239,7 +240,7 @@ function toastMerge(merge: MergeNotice): void {
   item.className = `toast is-merge${merge.awaken ? ' is-awaken' : ''}`;
   item.textContent = merge.awaken
     ? `화경 개화! ${merge.name} ★★★`
-    : `${merge.name} ★${merge.star} 승급`;
+    : `${merge.name} ${'★'.repeat(merge.star)} 승급`;
   layer.prepend(item);
   window.setTimeout(() => item.classList.add('is-out'), 1900);
   window.setTimeout(() => item.remove(), 2300);
