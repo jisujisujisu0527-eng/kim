@@ -3,12 +3,28 @@
  * 실행: npm run test:engine
  */
 import { loadGameData } from '../src/data';
-import { createInitialState, createHintDebugState, enemiesForRound, refresh } from '../src/engine/state';
+import {
+  createEventDebugState,
+  createHintDebugState,
+  createInitialState,
+  enemiesForRound,
+  refresh,
+} from '../src/engine/state';
 import { buyUnit, moveUnit, resolveMerges, sellUnit, reroll, cloneState } from '../src/engine/placement';
 import { detectFormations } from '../src/engine/formation';
 import { simulateBattle } from '../src/engine/battle';
 import { applyScroll, offerScrolls } from '../src/engine/scroll';
-import { continueAfterResult, pickScroll, resolveBattle, startBattle } from '../src/engine/round';
+import {
+  advanceRound,
+  continueAfterResult,
+  pickEvent,
+  pickScroll,
+  resolveBattle,
+  startBattle,
+} from '../src/engine/round';
+import { toggleShopLock } from '../src/engine/shop';
+import { interestFor, interestGap } from '../src/engine/economy';
+import { applyEventChoice } from '../src/engine/event';
 import { createRng } from '../src/engine/rng';
 import { buildUnitRules, boardCapForRound } from '../src/engine/rules';
 import { countOwned, mergeReadyOnBuy, shopHints } from '../src/engine/hints';
@@ -451,9 +467,204 @@ function put(state: GameState, unitId: string, star: 1 | 2 | 3, col: number, row
   check('예시 상태: 1성 2명 + 2성 2명', shopHints(createHintDebugState(data))[0]?.mergeReady === true);
 }
 
+// ── 11. 4단계: 이자 · 상점 잠금 · 무림 기연 ─────────────
+{
+  console.log('\n[이자] 골드 10당 +1 · 최대 5');
+  const eco = data.balance.economy;
+  check('9골드 이자 0', interestFor(9, eco) === 0, `${interestFor(9, eco)}`);
+  check('10골드 이자 1', interestFor(10, eco) === 1);
+  check('24골드 이자 2', interestFor(24, eco) === 2, `${interestFor(24, eco)}`);
+  check('50골드 이자 최대 5', interestFor(50, eco) === eco.maxInterest, `${interestFor(50, eco)}`);
+  check('99골드도 최대 5', interestFor(99, eco) === eco.maxInterest);
+  check('이자까지 남은 골드', interestGap(24, eco) === 6, `${interestGap(24, eco)}`);
+
+  // 전투 보상의 이자는 전투 전 골드 기준
+  let s = createInitialState(data, createRng(61));
+  s.ally = Array.from({ length: 16 }, () => null);
+  s.bench = Array.from({ length: 4 }, () => null);
+  put(s, 'hwasan_swordlord', 3, 1, 3);
+  refresh(s, data);
+  s.gold = 24;
+  s = startBattle(s, data, createRng(5));
+  s.battle!.outcome = 'win';
+  s = resolveBattle(s, data);
+  const stage1 = data.stages.rounds.find((r) => r.round === 1);
+  check('전투 전 24골드 → 이자 +2', s.lastResult?.interest === 2, `${s.lastResult?.interest}`);
+  check('보상 = 스테이지 + 이자', s.lastResult?.goldGained === (stage1?.goldReward ?? 0) + 2,
+    `${s.lastResult?.goldGained}`);
+}
+
+{
+  console.log('\n[상점 잠금] 한 라운드 유지 후 자동 해제');
+  const rng = createRng(62);
+  let s = createInitialState(data, rng);
+  const before = s.shop.map((slot) => slot.unitId).join(',');
+  check('기본은 잠금 아님', s.shopLocked === false);
+  s = toggleShopLock(s);
+  check('잠금 토글', s.shopLocked === true);
+  s = advanceRound(s, data, rng);
+  check('잠금 상태로 라운드 진행 → 상점 유지', s.shop.map((slot) => slot.unitId).join(',') === before,
+    s.shop.map((slot) => slot.unitId).join(','));
+  check('라운드 넘어가면 잠금 자동 해제', s.shopLocked === false);
+  const afterLock = s.shop.map((slot) => slot.unitId).join(',');
+  s = advanceRound(s, data, createRng(999));
+  check('잠금 없으면 상점 새로고침', s.shop.map((slot) => slot.unitId).join(',') !== afterLock,
+    `${afterLock} → ${s.shop.map((slot) => slot.unitId).join(',')}`);
+  check('두 번 진행하면 3라운드', s.round === 3, `${s.round}`);
+}
+
+{
+  console.log('\n[무림 기연] 데이터 · 선택지 효과 · 4·8라운드 등장');
+  const events = data.events.events;
+  check('기연 6종 이상', events.length >= 6, `${events.length}`);
+  check('4·8라운드에 등장', data.events.offerRounds.join(',') === '4,8', data.events.offerRounds.join(','));
+  check('모든 기연에 2~3개 선택지', events.every((e) => e.choices.length >= 2 && e.choices.length <= 3));
+  check('모든 선택지에 효과 정의', events.every((e) => e.choices.every((c) => c.effects.length > 0)));
+  const kinds = new Set(events.flatMap((e) => e.choices.flatMap((c) => c.effects.map((x) => x.kind))));
+  check('골드·생명·영입·버프 효과 포함',
+    kinds.has('gold') && kinds.has('life') && kinds.has('recruit') && kinds.has('buff'),
+    [...kinds].join(','));
+  check('한자 이름 포함', events.every((e) => e.hanja.length > 0));
+
+  // 4라운드 승리 → 기연
+  let s = createInitialState(data, createRng(63));
+  s.round = 4;
+  s.stageName = '무명 검객단';
+  s.ally = Array.from({ length: 16 }, () => null);
+  s.bench = Array.from({ length: 4 }, () => null);
+  put(s, 'hwasan_swordlord', 3, 1, 3);
+  refresh(s, data);
+  s = startBattle(s, data, createRng(11));
+  s.battle!.outcome = 'win';
+  s = resolveBattle(s, data);
+  s = continueAfterResult(s, data, createRng(12));
+  check('4라운드 승리 후 기연 등장', s.phase === 'event' && s.eventOffer != null, s.phase);
+  check('기연 선택지 2~3개', (s.eventOffer?.choices.length ?? 0) >= 2);
+
+  // 골드 선택
+  const goldEvent = data.events.events.find((e) => e.id === 'old_chest');
+  const goldChoice = goldEvent?.choices.find((c) => c.id === 'break');
+  if (goldEvent && goldChoice) {
+    const base = createInitialState(data, createRng(64));
+    const goldBefore = base.gold;
+    const applied = applyEventChoice(base, data, goldEvent.id, goldChoice.id, createRng(1));
+    check('골드 선택지 +7', applied.state.gold === goldBefore + 7, `${applied.state.gold}`);
+    check('결과 안내 문구', applied.message.includes('골드 +7'), applied.message);
+  }
+
+  // 생명 선택
+  const lifeEvent = data.events.events.find((e) => e.id === 'secret_letter');
+  const lifeChoice = lifeEvent?.choices.find((c) => c.id === 'burn');
+  if (lifeEvent && lifeChoice) {
+    const base = createInitialState(data, createRng(65));
+    const livesBefore = base.lives;
+    const applied = applyEventChoice(base, data, lifeEvent.id, lifeChoice.id, createRng(1));
+    check('생명 +1 반영', applied.state.lives === livesBefore + 1, `${applied.state.lives}`);
+  }
+
+  // 영입 (2코)
+  const recruitEvent = data.events.events.find((e) => e.id === 'black_market');
+  const recruitChoice = recruitEvent?.choices.find((c) => c.id === 'two');
+  if (recruitEvent && recruitChoice) {
+    const base = createInitialState(data, createRng(66));
+    base.bench = Array.from({ length: 4 }, () => null);
+    base.gold = 20;
+    const applied = applyEventChoice(base, data, recruitEvent.id, recruitChoice.id, createRng(3));
+    const recruited = applied.state.bench.filter(Boolean)[0];
+    check('2코 협객 영입', recruited != null && data.unitById.get(recruited.unitId)?.cost === 2,
+      `${recruited?.unitId}`);
+    check('영입 비용 -5', applied.state.gold === 15, `${applied.state.gold}`);
+  }
+
+  // 다음 라운드 버프 → 전투 → 소멸
+  const buffEvent = data.events.events.find((e) => e.id === 'inner_power');
+  const buffChoice = buffEvent?.choices.find((c) => c.id === 'accept');
+  if (buffEvent && buffChoice) {
+    let base = createInitialState(data, createRng(67));
+    base.ally = Array.from({ length: 16 }, () => null);
+    put(base, 'hwasan_swordsman', 1, 1, 3);
+    refresh(base, data);
+    const applied = applyEventChoice(base, data, buffEvent.id, buffChoice.id, createRng(1));
+    check('기연 버프 1라운드', applied.state.boons.roundsLeft === 1 && applied.state.boons.attackPercent > 0);
+    const rules = buildUnitRules(refresh(applied.state, data), data);
+    const rule = rules.get(applied.state.ally[13]?.instanceId ?? '');
+    check('전투 규칙에 공격력 버프', (rule?.attackPercent ?? 0) >= 0.18, `${rule?.attackPercent}`);
+
+    let fighting = cloneState(applied.state);
+    fighting = startBattle(fighting, data, createRng(2));
+    fighting.battle!.outcome = 'win';
+    fighting = resolveBattle(fighting, data);
+    check('전투 후 버프 소모', fighting.boons.roundsLeft === 0, `${fighting.boons.roundsLeft}`);
+    const after = buildUnitRules(fighting, data);
+    const afterRule = after.get(fighting.ally[13]?.instanceId ?? '');
+    check('다음 전투엔 버프 없음', (afterRule?.attackPercent ?? 0) < 0.18, `${afterRule?.attackPercent}`);
+  }
+
+  // 8라운드도 기연
+  let late = createInitialState(data, createRng(68));
+  late.round = 8;
+  late.stageName = '당문 독살단';
+  late.ally = Array.from({ length: 16 }, () => null);
+  put(late, 'hwasan_swordlord', 3, 1, 3);
+  refresh(late, data);
+  late = startBattle(late, data, createRng(13));
+  late.battle!.outcome = 'win';
+  late = resolveBattle(late, data);
+  late = continueAfterResult(late, data, createRng(14));
+  check('8라운드 승리 후 기연', late.phase === 'event' && late.eventOffer != null, late.phase);
+}
+
+{
+  console.log('\n[화면] 4단계 표시 — 스프라이트 · 잠금 · 이자 · 기연');
+  const root = { innerHTML: '' } as unknown as HTMLElement;
+  const ui = { selected: null, speed: 1, codexOpen: false };
+  const best = { version: 1, bestRound: 0, bestRoundName: '', victories: 0, runs: 0, updatedAt: '' };
+  const state = createInitialState(data, createRng(69));
+  state.ally = Array.from({ length: 16 }, () => null);
+  put(state, 'hwasan_swordsman', 3, 1, 3);
+  state.gold = 24;
+  refresh(state, data);
+  renderScreen(root, state, data, ui, best);
+  check('상점 카드에 스프라이트 경로', root.innerHTML.includes('sprites/sect-hwasan.png'));
+  check('전장 타일에 스프라이트 <img>', /<img class="sp[^"]*" src="\.\/sprites\/sect-hwasan\.png"/.test(root.innerHTML));
+  check('스프라이트에 픽셀 보정 클래스', root.innerHTML.includes('unit-art'));
+  check('병종 배지(검객)', root.innerHTML.includes('cls-badge') && root.innerHTML.includes('劍'));
+  check('상점 잠금 버튼', root.innerHTML.includes('data-act="shop-lock"'));
+  check('잠금 라벨', root.innerHTML.includes('🔓 잠금'));
+  check('골드 카드에 이자 표시', root.innerHTML.includes('이자 +2'), root.innerHTML.slice(0, 400));
+  check('24골드 이자 +2 표기', root.innerHTML.includes('id="interest-value"'));
+
+  const locked = toggleShopLock(state);
+  renderScreen(root, locked, data, ui, best);
+  check('잠금 상태 라벨', root.innerHTML.includes('🔒 잠금됨'));
+  check('잠금 상태 안내', root.innerHTML.includes('다음 라운드 유지'));
+
+  const eventState = createInitialState(data, createRng(70));
+  eventState.phase = 'event';
+  eventState.eventOffer = data.events.events[0] ?? null;
+  renderScreen(root, eventState, data, ui, best);
+  check('기연 패널 렌더', root.innerHTML.includes('event-panel'));
+  check('기연 제목·한자', root.innerHTML.includes(eventState.eventOffer?.name ?? '') && root.innerHTML.includes(eventState.eventOffer?.hanja ?? ''));
+  check('기연 선택지 버튼', (root.innerHTML.match(/data-act="event-pick"/g) ?? []).length === (eventState.eventOffer?.choices.length ?? 0));
+  check('기연 안내 문구', root.innerHTML.includes('한 가지만 고를 수 있습니다'));
+
+  const battle = cloneState(state);
+  battle.phase = 'combat';
+  battle.battle = simulateBattle(battle, data, createRng(6));
+  renderScreen(root, battle, data, ui, best);
+  check('전투 레이어 스프라이트', /bt-unit[^>]*data-side="ally"/.test(root.innerHTML) && root.innerHTML.includes('<img class="sp'));
+  check('적 스프라이트 좌우 반전', root.innerHTML.includes('is-mirror'));
+  check('붓글씨 컷인 요소', root.innerHTML.includes('cutin-hanja') && root.innerHTML.includes('cutin-beam'));
+  const infos = Object.values(battle.battle.units);
+  check('전투 유닛에 스프라이트 정보', infos.every((unit) => typeof unit.sprite === 'string'));
+  check('화경/보스 컷인 격 구분용 코스트', infos.every((unit) => typeof unit.cost === 'number'));
+  const skillEvent = battle.battle.events.find((e) => e.kind === 'skill');
+  check('무공 이벤트에 한자', skillEvent?.kind === 'skill' && (skillEvent.hanja?.length ?? 0) > 0,
+    skillEvent?.kind === 'skill' ? skillEvent.hanja : '');
+}
+
 console.log('');
-if (failures > 0) {
-  console.log(`✗ 실패 ${failures}건`);
+if (failures > 0) {  console.log(`✗ 실패 ${failures}건`);
   process.exit(1);
 }
 console.log('✓ 엔진 테스트 전부 통과');

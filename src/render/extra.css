@@ -444,60 +444,7 @@
   pointer-events: none;
 }
 
-.cutin {
-  position: absolute;
-  top: 46%;
-  left: 50%;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px 5px 8px;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--c) 75%, transparent);
-  background: rgba(10, 11, 15, 0.9);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.9);
-  pointer-events: none;
-}
-
-.cutin.show {
-  animation: cutin 0.9s ease forwards;
-}
-
-.cutin-glyph {
-  font-size: 15px;
-}
-
-.cutin-name {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--c) 55%, #fff);
-  white-space: nowrap;
-}
-
-@keyframes cutin {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.82);
-  }
-  18% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.04);
-  }
-  30% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  78% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -58%) scale(1);
-  }
-}
+/* 컷인 스타일은 4단계 art.css로 옮겼다 */
 
 /* 오버레이 */
 

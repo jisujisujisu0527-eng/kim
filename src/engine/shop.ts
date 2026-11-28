@@ -1,5 +1,5 @@
 import type { GameData } from '../data';
-import type { ShopSlot, UnitCost } from '../types/game';
+import type { GameState, ShopSlot, UnitCost } from '../types/game';
 
 export type Rng = () => number;
 
@@ -46,4 +46,13 @@ export function rollShop(data: GameData, round: number, slotCount: number, rng: 
     if (chosen) picked.push(chosen);
     return { unitId: chosen, sold: false };
   });
+}
+
+/**
+ * 상점 잠금 토글. 잠그면 다음 라운드로 넘어갈 때 상점을 새로 굴리지 않는다.
+ * 잠금은 한 라운드만 유지되고, 넘어가면 자동으로 풀린다.
+ */
+export function toggleShopLock(state: GameState): GameState {
+  if (state.phase !== 'prep') return state;
+  return { ...state, shopLocked: !state.shopLocked };
 }

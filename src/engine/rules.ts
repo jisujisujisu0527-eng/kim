@@ -20,6 +20,8 @@ export interface UnitRule {
   damageReduction: number;
   armorFlat: number;
   attackPercent: number;
+  /** 기연(奇緣) 체력 버프. 전투 시작 시 최대 체력에 곱한다. */
+  hpPercent: number;
   attackSpeed: number;
   lifesteal: number;
   energyRegen: number;
@@ -48,6 +50,7 @@ export function emptyRule(sect?: SectId, classId?: ClassId): UnitRule {
     damageReduction: 0,
     armorFlat: 0,
     attackPercent: 0,
+    hpPercent: 0,
     attackSpeed: 0,
     lifesteal: 0,
     energyRegen: 0,
@@ -342,6 +345,12 @@ export function buildUnitRules(state: GameState, data: GameData): Map<string, Un
         }
       });
     }
+  }
+
+  // ── 무림 기연 버프(한 라운드) ───────────────────────
+  if (state.boons.roundsLeft > 0) {
+    if (state.boons.attackPercent > 0) each((rule) => (rule.attackPercent += state.boons.attackPercent));
+    if (state.boons.hpPercent > 0) each((rule) => (rule.hpPercent += state.boons.hpPercent));
   }
 
   return rules;

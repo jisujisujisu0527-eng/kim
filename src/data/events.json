@@ -1,0 +1,391 @@
+{
+  "version": 1,
+  "offerRounds": [
+    4,
+    8
+  ],
+  "events": [
+    {
+      "id": "old_chest",
+      "name": "객잔의 낡은 궤짝",
+      "hanja": "客棧舊箱",
+      "color": "#D8A23C",
+      "description": "객잔 창고 구석, 자물쇠가 녹슨 궤짝이 놓여 있다. 주인은 잊은 지 오래라고 한다.",
+      "choices": [
+        {
+          "id": "open",
+          "label": "궤짝을 연다",
+          "hint": "70% 골드 +12 · 30% 골드 +3",
+          "effects": [
+            {
+              "kind": "goldGamble",
+              "chance": 0.7,
+              "win": 12,
+              "lose": 3
+            }
+          ]
+        },
+        {
+          "id": "break",
+          "label": "부숴서 챙긴다",
+          "hint": "골드 +7",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 7
+            }
+          ]
+        },
+        {
+          "id": "report",
+          "label": "주인에게 알린다",
+          "hint": "골드 +4 · 생명 +1",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 4
+            },
+            {
+              "kind": "life",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inner_power",
+      "name": "강호 고수의 내공 전수",
+      "hanja": "內功傳授",
+      "color": "#3FA796",
+      "description": "백발의 노인이 길을 막고 묻는다. \"이 늙은이의 내공을 이어받을 자가 필요하다.\"",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "내공을 받는다",
+          "hint": "다음 라운드 아군 공격력 +18%",
+          "effects": [
+            {
+              "kind": "buff",
+              "attackPercent": 0.18,
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "body",
+          "label": "함께 단련한다",
+          "hint": "다음 라운드 아군 체력 +20%",
+          "effects": [
+            {
+              "kind": "buff",
+              "hpPercent": 0.2,
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "label": "사양하고 노자(路資)를 받는다",
+          "hint": "골드 +8",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herb_shop",
+      "name": "신비한 약초상",
+      "hanja": "神秘藥草商",
+      "color": "#4FB3A0",
+      "description": "수상한 행상이 두건 아래에서 웃는다. \"한 뿌리면 생사(生死)가 갈리는 약초입니다.\"",
+      "choices": [
+        {
+          "id": "buy",
+          "label": "산삼을 산다",
+          "hint": "골드 -4 · 생명 +1",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -4
+            },
+            {
+              "kind": "life",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "steal",
+          "label": "약초를 훔친다",
+          "hint": "50% 생명 +1 · 50% 골드 -6",
+          "effects": [
+            {
+              "kind": "goldGamble",
+              "chance": 0.5,
+              "win": 0,
+              "lose": -6
+            },
+            {
+              "kind": "lifeGamble",
+              "chance": 0.5,
+              "win": 1,
+              "lose": 0
+            }
+          ]
+        },
+        {
+          "id": "pass",
+          "label": "지나친다",
+          "hint": "골드 +2",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "black_market",
+      "name": "암시장 보부상",
+      "hanja": "暗市場褓負商",
+      "color": "#8B5CF6",
+      "description": "허름한 보부상이 등짐을 풀어 놓는다. \"값만 맞으면 누구든 데려갑니다.\"",
+      "choices": [
+        {
+          "id": "two",
+          "label": "2코 협객을 데려온다",
+          "hint": "골드 -5 · 2코 협객 1명 영입",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -5
+            },
+            {
+              "kind": "recruit",
+              "costMin": 2,
+              "costMax": 2
+            }
+          ]
+        },
+        {
+          "id": "three",
+          "label": "3코 협객을 데려온다",
+          "hint": "골드 -8 · 3코 협객 1명 영입",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -8
+            },
+            {
+              "kind": "recruit",
+              "costMin": 3,
+              "costMax": 3
+            }
+          ]
+        },
+        {
+          "id": "info",
+          "label": "강호 소문을 산다",
+          "hint": "골드 +6",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple_offering",
+      "name": "산사의 공양",
+      "hanja": "山寺供養",
+      "color": "#C9862F",
+      "description": "폐사(廢寺)에 등불 하나가 남아 있다. 늙은 승려가 조용히 합장한다.",
+      "choices": [
+        {
+          "id": "offer",
+          "label": "향과 쌀을 공양한다",
+          "hint": "골드 -5 · 생명 +1",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -5
+            },
+            {
+              "kind": "life",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "pray",
+          "label": "함께 기도한다",
+          "hint": "다음 라운드 아군 체력 +15%",
+          "effects": [
+            {
+              "kind": "buff",
+              "hpPercent": 0.15,
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "leave",
+          "label": "등불만 남기고 떠난다",
+          "hint": "골드 +5",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "secret_letter",
+      "name": "밀서 해독",
+      "hanja": "密書解讀",
+      "color": "#E0593F",
+      "description": "죽은 자의 품에서 당문(唐門)의 밀서가 나왔다. 봉인이 아직 뜯기지 않았다.",
+      "choices": [
+        {
+          "id": "decode",
+          "label": "해독한다",
+          "hint": "골드 +11",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 11
+            }
+          ]
+        },
+        {
+          "id": "burn",
+          "label": "태워 없앤다",
+          "hint": "생명 +1",
+          "effects": [
+            {
+              "kind": "life",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "sell",
+          "label": "보부상에게 판다",
+          "hint": "골드 +7 · 2코 협객 1명 영입",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 7
+            },
+            {
+              "kind": "recruit",
+              "costMin": 2,
+              "costMax": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ruin_manual",
+      "name": "폐광의 비급 파편",
+      "hanja": "廢鑛祕笈",
+      "color": "#B03A5B",
+      "description": "무너진 폐광 벽에서 낡은 비급의 반쪽이 드러났다. 글자가 흐릿하다.",
+      "choices": [
+        {
+          "id": "read",
+          "label": "밤새 읽는다",
+          "hint": "다음 라운드 아군 공격력 +26%",
+          "effects": [
+            {
+              "kind": "buff",
+              "attackPercent": 0.26,
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "trade",
+          "label": "비급상을 부른다",
+          "hint": "골드 +10",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "id": "hide",
+          "label": "품에 감춘다",
+          "hint": "생명 +1",
+          "effects": [
+            {
+              "kind": "life",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "survivor",
+      "name": "혈투의 생존자",
+      "hanja": "血鬪生存者",
+      "color": "#D8A23C",
+      "description": "산길에 피투성이 협객이 쓰러져 있다. 숨은 붙어 있지만 일어서지 못한다.",
+      "choices": [
+        {
+          "id": "save",
+          "label": "약을 써서 살린다",
+          "hint": "골드 -3 · 2~3코 협객 1명 영입",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -3
+            },
+            {
+              "kind": "recruit",
+              "costMin": 2,
+              "costMax": 3
+            }
+          ]
+        },
+        {
+          "id": "loot",
+          "label": "무기와 전낭을 챙긴다",
+          "hint": "골드 +9",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": 9
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "label": "발길을 돌린다",
+          "hint": "생명 +1",
+          "effects": [
+            {
+              "kind": "life",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

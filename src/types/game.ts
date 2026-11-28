@@ -50,6 +50,8 @@ export type SkillEffect =
 export interface AwakenedSkill {
   id: string;
   name: string;
+  /** 붓글씨 컷인에 쓰는 무공 한자 */
+  hanja?: string;
   description: string;
   effects: SkillEffect[];
 }
@@ -57,6 +59,8 @@ export interface AwakenedSkill {
 export interface UnitSkill {
   id: string;
   name: string;
+  /** 붓글씨 컷인에 쓰는 무공 한자 */
+  hanja?: string;
   description: string;
   energyCost: number;
   effects: SkillEffect[];
@@ -80,8 +84,10 @@ export interface UnitData {
   cost: UnitCost;
   sect: SectId;
   classId: ClassId;
-  /** 그레이박스 단계에서 쓰는 임시 아이콘 */
+  /** 그레이박스 단계에서 쓰는 임시 아이콘(아트 로드 실패 시 대체 표시) */
   glyph: string;
+  /** 2등신 치비 도트 스프라이트 경로 (public/sprites) */
+  sprite: string;
   role: string;
   stats: UnitStats;
   skill: UnitSkill;
@@ -242,6 +248,7 @@ export interface BossData {
   hanja: string;
   title: string;
   glyph: string;
+  sprite: string;
   color: string;
   stats: UnitStats;
   skill: UnitSkill;
@@ -252,6 +259,47 @@ export interface StageTable {
   bossRounds: number[];
   rounds: StageRound[];
   bosses: BossData[];
+}
+
+// ── 무림 기연 (랜덤 이벤트) ──────────────────────────────
+
+/** 기연 선택지의 효과. engine/event.ts가 해석한다. */
+export type EventEffect =
+  | { kind: 'gold'; amount: number }
+  | { kind: 'goldGamble'; chance: number; win: number; lose: number }
+  | { kind: 'life'; amount: number }
+  | { kind: 'lifeGamble'; chance: number; win: number; lose: number }
+  | { kind: 'recruit'; costMin: UnitCost; costMax: UnitCost }
+  | { kind: 'buff'; attackPercent?: number; hpPercent?: number; rounds: number };
+
+export interface EventChoice {
+  id: string;
+  label: string;
+  hint: string;
+  effects: EventEffect[];
+}
+
+export interface EventData {
+  id: string;
+  name: string;
+  hanja: string;
+  color: string;
+  description: string;
+  choices: EventChoice[];
+}
+
+export interface EventTable {
+  version: number;
+  /** 기연이 등장하는 라운드(클리어 직후) */
+  offerRounds: number[];
+  events: EventData[];
+}
+
+/** 기연으로 받은 다음 라운드 버프 */
+export interface BoonState {
+  attackPercent: number;
+  hpPercent: number;
+  roundsLeft: number;
 }
 
 // ── 밸런스 ────────────────────────────────────────────────
@@ -284,6 +332,8 @@ export interface BalanceData {
     maxLevel: number;
     baseRoundIncome: number;
     interestPer10Gold: number;
+    /** 이자 단위 골드(기본 10) */
+    interestGoldStep: number;
     maxInterest: number;
     shopOddsByRound: ShopOdds[];
     sellMultipliers: [number, number, number];
@@ -309,6 +359,10 @@ export interface BalanceData {
     speedOptions: number[];
     critBurstRadius: number;
     maxPoisonStacks: number;
+    /** 필살 무공 붓글씨 컷인 유지 시간(초) */
+    cutinSeconds: number;
+    /** 컷인이 겹칠 때 다시 띄우기까지의 최소 간격(초) */
+    cutinCooldown: number;
   };
   save: {
     key: string;
@@ -318,7 +372,7 @@ export interface BalanceData {
 
 // ── 런타임 상태 ───────────────────────────────────────────
 
-export type GamePhase = 'prep' | 'combat' | 'result' | 'scroll' | 'victory' | 'defeat';
+export type GamePhase = 'prep' | 'combat' | 'result' | 'scroll' | 'event' | 'victory' | 'defeat';
 
 export interface ShopSlot {
   unitId: string | null;
@@ -375,10 +429,14 @@ export interface GameState {
   enemy: (PlacedUnit | null)[];
   bench: (PlacedUnit | null)[];
   shop: ShopSlot[];
+  /** 상점 잠금: 다음 라운드로 넘어갈 때 상점을 새로 굴리지 않는다(1회성) */
+  shopLocked: boolean;
   synergies: ActiveSynergy[];
   formations: FormationInfo[];
   scrolls: ActiveScroll[];
   scrollOffer: ScrollData[] | null;
+  eventOffer: EventData | null;
+  boons: BoonState;
   battle: BattleResult | null;
   lastResult: RoundResult | null;
   /** 여분 instanceId 발급용 카운터 */
@@ -434,9 +492,12 @@ export interface BattleUnitInfo {
   side: Side;
   name: string;
   glyph: string;
+  sprite: string;
   color: string;
   star: UnitStar;
   boss: boolean;
+  /** 코스트(보스 0). 컷인 격을 나누는 데 쓴다. */
+  cost: number;
   sect?: SectId;
   classId?: ClassId;
 }

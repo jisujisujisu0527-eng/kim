@@ -1,7 +1,15 @@
 import './style.css';
 import './render/extra.css';
+import './render/art.css';
 import { loadGameData } from './data';
-import { createDebugState, createDemoState, createHintDebugState, createInitialState, refresh } from './engine/state';
+import {
+  createDebugState,
+  createDemoState,
+  createEventDebugState,
+  createHintDebugState,
+  createInitialState,
+  refresh,
+} from './engine/state';
 import {
   buyUnit,
   moveUnit,
@@ -11,7 +19,8 @@ import {
   type MergeNotice,
   type UnitRef,
 } from './engine/placement';
-import { continueAfterResult, pickScroll, resolveBattle, restart, startBattle } from './engine/round';
+import { continueAfterResult, pickEvent, pickScroll, resolveBattle, restart, startBattle } from './engine/round';
+import { toggleShopLock } from './engine/shop';
 import { renderScreen, type UiState } from './render/screen';
 import { createBattlePlayer, type BattlePlayer } from './render/battle-player';
 import { bindInput } from './render/input';
@@ -36,11 +45,14 @@ if (!root) {
 const params = new URLSearchParams(window.location.search);
 const isDemo = params.get('demo') === '1';
 const isHintDemo = params.get('merge') === '1';
+const isEventDemo = params.get('event') === '1';
 const seedParam = params.get('seed');
 const rng: Rng = seedParam ? createRng(Number(seedParam) || 1) : Math.random;
 const roundParam = params.get('round');
 
-let state: GameState = isHintDemo
+let state: GameState = isEventDemo
+  ? createEventDebugState(data, rng)
+  : isHintDemo
   ? createHintDebugState(data)
   : isDemo
     ? createDemoState(data, rng)
@@ -163,6 +175,13 @@ function onAction(action: string, el: HTMLElement): void {
       apply(reroll(state, data, rng));
       break;
     }
+    case 'shop-lock': {
+      if (state.phase !== 'prep') return;
+      state = toggleShopLock(state);
+      draw();
+      toast(state.shopLocked ? '상점 잠금 · 다음 라운드까지 유지' : '상점 잠금 해제');
+      break;
+    }
     case 'sell': {
       if (!ui.selected) return;
       const from = refOf(ui.selected);
@@ -194,6 +213,18 @@ function onAction(action: string, el: HTMLElement): void {
         persistSave(data.balance, best);
       }
       draw();
+      break;
+    }
+    case 'event-pick': {
+      if (state.phase !== 'event') return;
+      const eventId = el.dataset.event;
+      const choiceId = el.dataset.choice;
+      if (!eventId || !choiceId) return;
+      const picked = pickEvent(state, data, eventId, choiceId, rng);
+      state = picked.state;
+      ui.selected = null;
+      draw();
+      if (picked.message) toast(picked.message);
       break;
     }
     case 'restart': {

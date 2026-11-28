@@ -95,6 +95,9 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
   const enemyBoard = field.querySelector<HTMLElement>('.board-enemy');
   const allyBoard = field.querySelector<HTMLElement>('.board-ally');
   const cutin = field.querySelector<HTMLElement>('#cutin');
+  const cutinHanja = cutin?.querySelector<HTMLElement>('.cutin-hanja') ?? null;
+  const cutinName = cutin?.querySelector<HTMLElement>('.cutin-name') ?? null;
+  const cutinSub = cutin?.querySelector<HTMLElement>('.cutin-sub') ?? null;
   const log = field.parentElement?.querySelector<HTMLElement>('#combat-log') ?? null;
   const countsEl = field.parentElement?.querySelector<HTMLElement>('#combat-counts') ?? null;
 
@@ -192,23 +195,61 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
   }
 
   // ── 이벤트 → 연출 ───────────────────────────────────
-  function pushCutin(event: Extract<BattleEvent, { kind: 'skill' }>): void {
-    if (!cutin) return;
-    cutin.innerHTML = `<span class="cutin-glyph">${battle.units[event.from]?.glyph ?? '武'}</span><span class="cutin-name">${event.name}</span>`;
-    cutin.style.setProperty('--c', event.color);
-    cutin.classList.remove('show');
-    void cutin.offsetWidth;
-    cutin.classList.add('show');
-    window.setTimeout(() => cutin.classList.remove('show'), 900);
+  const cutinMs = Math.max(320, data.balance.combat.cutinSeconds * 1000);
+  const cutinGap = Math.max(0, data.balance.combat.cutinCooldown * 1000);
+  let cutinShownAt = -Infinity;
+  let cutinRank = 0;
+  let cutinTimer = 0;
 
-    if (log) {
-      const line = document.createElement('div');
-      line.className = 'log-line is-skill';
-      line.style.setProperty('--c', event.color);
-      line.textContent = `${battle.units[event.from]?.name ?? ''} · ${event.name}`;
-      log.prepend(line);
-      while (log.childElementCount > 3) log.lastElementChild?.remove();
+  /** 필살 무공 붓글씨 컷인. 전투를 멈추지 않고 화면 위를 슥 지나간다. */
+  function pushCutin(event: Extract<BattleEvent, { kind: 'skill' }>): void {
+    const info = battle.units[event.from];
+    const rank = info?.boss ? 3 : info?.star === 3 ? 2 : (info?.cost ?? 0) >= 3 ? 1 : 0;
+    const tier = rank >= 2 ? 'is-grand' : rank === 1 ? 'is-sect' : 'is-small';
+    const now = performance.now();
+
+    // 컷인이 겹치면 격이 높은 쪽만 남긴다(전투 흐름을 막지 않기 위해).
+    if (now - cutinShownAt < cutinGap && rank <= cutinRank) {
+      if (log) appendLog(event);
+      return;
     }
+    cutinShownAt = now;
+    cutinRank = rank;
+    window.clearTimeout(cutinTimer);
+
+    if (cutin) {
+      cutin.style.setProperty('--c', event.color);
+      cutin.className = `cutin ${tier}`;
+      if (cutinHanja) cutinHanja.textContent = event.hanja || '武';
+      if (cutinName) cutinName.textContent = event.name;
+      if (cutinSub) {
+        cutinSub.textContent = [
+          info?.name ?? '',
+          info?.star === 3 ? '화경' : '',
+          info?.boss ? '보스' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+      }
+      void cutin.offsetWidth;
+      cutin.classList.add('show');
+      cutinTimer = window.setTimeout(() => {
+        cutin.classList.remove('show');
+        cutinRank = 0;
+      }, cutinMs);
+    }
+
+    appendLog(event);
+  }
+
+  function appendLog(event: Extract<BattleEvent, { kind: 'skill' }>): void {
+    if (!log) return;
+    const line = document.createElement('div');
+    line.className = 'log-line is-skill';
+    line.style.setProperty('--c', event.color);
+    line.textContent = `${battle.units[event.from]?.name ?? ''} · ${event.name}`;
+    log.prepend(line);
+    while (log.childElementCount > 3) log.lastElementChild?.remove();
   }
 
   function processEvent(event: BattleEvent): void {
@@ -218,6 +259,12 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
         const from = unitPos(event.from);
         const to = unitPos(event.to);
         if (!from || !to) break;
+        const node = nodes.get(event.from);
+        if (node) {
+          // 공격할 때 상대 쪽으로 살짝 튀어 나간다(아군은 위로, 적은 아래로).
+          node.root.style.setProperty('--dir', node.root.dataset.side === 'ally' ? '-1' : '1');
+          flash(node.root, 'is-attack', 220);
+        }
         if (event.ranged) {
           projectiles.push({ from, to, color: event.color, start: now, life: 200 });
         } else {
@@ -316,9 +363,9 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
     }
   }
 
-  function flash(node: HTMLElement, className: string): void {
+  function flash(node: HTMLElement, className: string, ms = 130): void {
     node.classList.add(className);
-    window.setTimeout(() => node.classList.remove(className), 130);
+    window.setTimeout(() => node.classList.remove(className), ms);
   }
 
   // ── 노드 갱신 ───────────────────────────────────────
@@ -505,8 +552,12 @@ export function createBattlePlayer(options: PlayerOptions): BattlePlayer {
       finished = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(finishTimer);
+      window.clearTimeout(cutinTimer);
       window.removeEventListener('resize', onResize);
-      if (cutin) cutin.classList.remove('show');
+      if (cutin) {
+        cutin.classList.remove('show');
+        cutin.classList.remove('is-grand', 'is-sect', 'is-small');
+      }
     },
   };
 }

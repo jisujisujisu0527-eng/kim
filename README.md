@@ -8,18 +8,18 @@
 
 한 판 흐름은 **정비(영입·합성·배치) → 자동 비무 → 보상**이고, 5라운드 중보스와 10라운드 최종보스를 넘으면 1차 완결입니다. 자세한 규칙은 [`docs/GDD.md`](docs/GDD.md), 개발 규칙은 [`CLAUDE.md`](CLAUDE.md)를 봐 주세요.
 
-## 현재 상태 — 3단계(Greybox 코어 전투) 완료
+## 현재 상태 — 4단계(치비 도트 아트·무협 UI) 완료
 
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
 | 1 | 기획서(GDD)·완결 기준 확정 | ✅ |
 | 2 | 저장소 뼈대 · 데이터(JSON) · 세로 화면 레이아웃 · Pages 배포 | ✅ |
 | 3 | Greybox 전투 루프 (상점·합성·배치·자동 전투·라운드 진행) | ✅ |
-| 4 | 아트·사운드 톤 통일 (2등신 치비 도트) | ⏭ 다음 |
+| 4 | 아트·무협 UI (2등신 치비 도트 스프라이트·붓글씨 컷인·무림 기연·상점 잠금) | ✅ |
 | 5 | 콘텐츠 확장 · 세이브 확장 · 폴리싱 | 예정 |
 | 6 | 테스트 배포 · 피드백 | 예정 |
 
-3단계에서 **한 판이 끝까지 돌아갑니다.**
+3~4단계에서 **한 판이 아트와 함께 끝까지 돌아갑니다.**
 
 - **정비**: 상점 4칸 구매(골드 차감 → 대기석), 리롤 2G, 선택 판매, 대기석 ↔ 4×4 진형 이동(탭 + 드래그)
 - **영입 도우미**: 사면 바로 승급하는 상점 카드에 빨간 `합체 가능!` 테두리, 이미 보유한 협객은 `보유 N` 표시, 코스트별 **협객 등급표**(12종 스탯·무공·화경) 모달
@@ -27,12 +27,16 @@
 - **특수 시스템**: 비급서(3·6·9R 3택1, 11종), 진법(일자진·삼재진·사방진·학익진 실시간 판정), 화경(3성 전용 무공 교체)
 - **비무**: 틱 기반 자동 전투(이동·기본 공격·내공·무공·독·보호막·기절·흡혈), 1×/2× 배속, 데미지 숫자·검기·무공 컷인, 5R 혈마대주·10R 천마 보스전
 - **결과**: 승리 보상(라운드 보상 + 이자)·패배 생명 차감·10R 클리어/게임오버 화면, `localStorage` 최고 기록, 다시 시작
+- **4단계 아트**: 확정 시트에서 뽑은 5문파 2등신 치비 도트 스프라이트(전장·대기석·상점·등급표), 병종 배지·보스 왕관·화경 오라, 공격 바운스·피격 플래시·사망 페이드, 적군 좌우 반전, 먹물·한지·금박 UI 톤
+- **필살 무공 컷인**: 무공 발동 시 0.45초 붓글씨(금박 한자 + 먹 번짐 + 문파 색 광선). 화경·보스는 세로 대형 컷인
+- **상점 잠금**: `🔓 잠금` 토글로 다음 라운드까지 상점 유지(1회성), 골드 카드에 다음 라운드 `이자 +N` 실시간 표시
+- **무림 기연**: 4·8라운드 클리어 직후 8종 × 2~3택1 — 골드·생명·협객 영입·다음 라운드 버프
 
 ### 바로 확인해 보기
 
 - 기본(1라운드): <https://jisujisujisu0527-eng.github.io/kim/>
 - 5라운드 중보스전 예시 진형: <https://jisujisujisu0527-eng.github.io/kim/?demo=1>
-- 개발용 라운드 점프: `?round=6` (비급서·보스전을 바로 확인), `?seed=1234` (상점·전투 고정), `?merge=1` (합체 배지·등급표 확인용 예시 상태)
+- 개발용 라운드 점프: `?round=6` (비급서·보스전을 바로 확인), `?seed=1234` (상점·전투 고정), `?merge=1` (합체 배지·등급표 예시), `?event=1` (무림 기연 선택창)
 
 ## 로컬 실행
 
@@ -41,7 +45,8 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # 타입 검사 + dist/ 빌드
 npm run preview  # 빌드 결과 미리보기
-npm test         # 엔진 회귀 테스트 (합성·진법·전투·비급서·라운드·저장)
+npm test         # 엔진 회귀 테스트 (합성·진법·전투·비급서·라운드·이자·상점 잠금·기연·저장)
+python3 tools/extract_sprites.py  # 확정 아트 시트 → public/sprites/*.png
 ```
 
 Node.js 20 이상을 권장합니다. `npm run build`는 `tsc --noEmit`을 먼저 돌리므로 타입 오류가 있으면 배포되지 않습니다.
@@ -76,17 +81,20 @@ python3 tests/ui_test.py
 │  ├─ style.css               세로 9:16 프레임·보드·상점 스타일
 │  ├─ types/game.ts           유닛·시너지·전투·상태 타입
 │  ├─ data/
-│  │  ├─ units.json           유닛 12종 (스탯·무공·화경 무공)
+│  │  ├─ units.json           유닛 12종 (스탯·무공·화경 무공·스프라이트 경로)
 │  │  ├─ synergies.json       문파 5종·병종 4종 시너지
 │  │  ├─ stages.json          10라운드 적 편성 + 보스 2종
 │  │  ├─ scrolls.json         비급서 11종
 │  │  ├─ formations.json      진법 4종
+│  │  ├─ events.json          무림 기연 8종 (4·8R 2~3택1)
 │  │  ├─ balance.json         경제·전투 상수, 성급 배율, 상점 확률
 │  │  └─ index.ts             JSON 로더 (타입 캐스팅은 여기서만)
 │  ├─ engine/                 순수 게임 로직 (DOM 접근 금지)
 │  │  ├─ board.ts             보드 인덱스·전열 판정
 │  │  ├─ synergy.ts           진형 → 발동 시너지 계산
-│  │  ├─ shop.ts              라운드별 확률표·상점 리롤
+│  │  ├─ shop.ts              라운드별 확률표·상점 리롤·잠금 토글
+│  │  ├─ economy.ts           이자 계산(화면·보상 공용)
+│  │  ├─ event.ts             무림 기연 선택지 효과
 │  │  ├─ placement.ts         구매·리롤·판매·이동·3합체
 │  │  ├─ formation.ts         진법 판정
 │  │  ├─ rules.ts             시너지·진법·비급서 → 전투 보정치
@@ -99,7 +107,10 @@ python3 tests/ui_test.py
 │     ├─ screen.ts            상태 → 화면 (HTML 템플릿)
 │     ├─ battle-player.ts     전투 스냅샷 재생 + 캔버스 이펙트
 │     ├─ input.ts             Pointer Events 탭·드래그
-│     └─ extra.css            3단계 UI(전투 레이어·오버레이·토스트)
+│     ├─ extra.css            3단계 UI(전투 레이어·오버레이·토스트)
+│     └─ art.css              4단계 아트(스프라이트·컷인·기연·먹물 톤)
+├─ public/sprites/            문파 5종 치비 도트(128×128, 투명 PNG)
+├─ tools/extract_sprites.py   확정 아트 시트 → 스프라이트 추출
 ├─ tests/
 │  ├─ engine.test.ts          엔진 회귀 테스트 (npm test)
 │  └─ ui_test.py              Playwright 실조작 검증
@@ -114,6 +125,8 @@ python3 tests/ui_test.py
 - 출전 인원 상한: `balance.json`의 `economy.boardCapByRound`
 - 비급서: `scrolls.json` (`effects.kind`는 `engine/scroll.ts`, 전투 효과는 `engine/rules.ts`)
 - 진법 조건: `engine/formation.ts`(모양 판정) + `formations.json`(이름·설명·효과)
+- 무림 기연: `events.json` (`effects.kind`는 `engine/event.ts`), 등장 라운드는 `offerRounds`
+- 스프라이트: `docs/assets/concept-sects.png` → `python3 tools/extract_sprites.py` (좌표는 스크립트의 `SECTS`)
 
 ## 배포
 

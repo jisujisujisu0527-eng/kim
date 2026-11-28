@@ -25,6 +25,7 @@
     "maxLevel": 9,
     "baseRoundIncome": 5,
     "interestPer10Gold": 1,
+    "interestGoldStep": 10,
     "maxInterest": 5,
     "sellMultipliers": [
       1,
@@ -120,7 +121,9 @@
     ],
     "critBurstRadius": 1,
     "maxPoisonStacks": 5,
-    "damageScale": 1.35
+    "damageScale": 1.35,
+    "cutinSeconds": 0.45,
+    "cutinCooldown": 0.65
   },
   "save": {
     "key": "murim-autobattler.save",

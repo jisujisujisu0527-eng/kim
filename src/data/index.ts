@@ -4,8 +4,10 @@ import stagesJson from './stages.json';
 import balanceJson from './balance.json';
 import scrollsJson from './scrolls.json';
 import formationsJson from './formations.json';
+import eventsJson from './events.json';
 import type {
   BalanceData,
+  EventTable,
   FormationTable,
   ScrollTable,
   StageTable,
@@ -26,6 +28,7 @@ export interface GameData {
   balance: BalanceData;
   scrolls: ScrollTable;
   formations: FormationTable;
+  events: EventTable;
 }
 
 export function loadGameData(): GameData {
@@ -38,6 +41,7 @@ export function loadGameData(): GameData {
     balance: balanceJson as unknown as BalanceData,
     scrolls: scrollsJson as unknown as ScrollTable,
     formations: formationsJson as unknown as FormationTable,
+    events: eventsJson as unknown as EventTable,
   };
 }
 

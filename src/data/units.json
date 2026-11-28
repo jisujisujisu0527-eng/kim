@@ -9,6 +9,7 @@
       "sect": "hwasan",
       "classId": "swordsman",
       "glyph": "⚔",
+      "sprite": "./sprites/sect-hwasan.png",
       "role": "균형형 근접 딜러",
       "stats": {
         "hp": 560,
@@ -21,6 +22,7 @@
       },
       "skill": {
         "id": "hwasan_sword_art",
+        "hanja": "華山劍法",
         "name": "화산검법",
         "description": "전방의 적 1명에게 공격력 180% 피해",
         "energyCost": 80,
@@ -33,6 +35,7 @@
         ],
         "awakened": {
           "id": "maehwa_24sword",
+          "hanja": "二十四手梅花劍法",
           "name": "이십사수매화검법",
           "description": "매화 검기가 연쇄한다. 적 1명에게 공격력 260% 피해, 주변 1칸에 140% 검기",
           "effects": [
@@ -59,6 +62,7 @@
       "sect": "sorim",
       "classId": "guard",
       "glyph": "🛡",
+      "sprite": "./sprites/sect-sorim.png",
       "role": "전열을 지키는 기본 탱커",
       "stats": {
         "hp": 820,
@@ -71,6 +75,7 @@
       },
       "skill": {
         "id": "diamond_body",
+        "hanja": "金剛不壞",
         "name": "금강불괴",
         "description": "3초간 받는 피해 35% 감소",
         "energyCost": 90,
@@ -85,6 +90,7 @@
         ],
         "awakened": {
           "id": "nahan_sajahu",
+          "hanja": "羅漢拳·獅子吼",
           "name": "나한권·사자후",
           "description": "적 1명에게 공격력 160% 피해와 1.8초 기절, 자신에게 최대 체력 30% 보호막",
           "effects": [
@@ -116,6 +122,7 @@
       "sect": "dangmun",
       "classId": "assassin",
       "glyph": "🗡",
+      "sprite": "./sprites/sect-dangmun.png",
       "role": "후열로 파고드는 독 암습",
       "stats": {
         "hp": 470,
@@ -128,6 +135,7 @@
       },
       "skill": {
         "id": "poison_needle",
+        "hanja": "毒針",
         "name": "독침",
         "description": "적 1명에게 3초 독 부여 (초당 공격력 20%, 최대 3중첩)",
         "energyCost": 70,
@@ -142,6 +150,7 @@
         ],
         "awakened": {
           "id": "mancheon_hwau",
+          "hanja": "滿天花雨",
           "name": "만천화우",
           "description": "적 3명에게 5초 독(초당 공격력 30%, 최대 5중첩)과 120% 피해",
           "effects": [
@@ -170,6 +179,7 @@
       "sect": "mudang",
       "classId": "taoist",
       "glyph": "☯",
+      "sprite": "./sprites/sect-mudang.png",
       "role": "아군을 살리는 원거리 힐러",
       "stats": {
         "hp": 490,
@@ -182,6 +192,7 @@
       },
       "skill": {
         "id": "taiji_heal",
+        "hanja": "太極治癒",
         "name": "태극치유",
         "description": "체력이 가장 낮은 아군 1명을 공격력 220%만큼 회복",
         "energyCost": 80,
@@ -195,6 +206,7 @@
         ],
         "awakened": {
           "id": "taegeuk_singong",
+          "hanja": "太極神功·梯雲縱",
           "name": "태극신공·제운종",
           "description": "아군 3명을 공격력 220% 회복, 최대 체력 15% 보호막",
           "effects": [
@@ -228,6 +240,7 @@
       "sect": "hwasan",
       "classId": "assassin",
       "glyph": "🌺",
+      "sprite": "./sprites/sect-hwasan.png",
       "role": "치명타로 검기를 터뜨리는 암습",
       "stats": {
         "hp": 640,
@@ -240,6 +253,7 @@
       },
       "skill": {
         "id": "plum_blossom",
+        "hanja": "梅花劍",
         "name": "매화검",
         "description": "적 1명에게 공격력 200% 피해, 치명타 시 주변 1칸에 검기 80% 피해",
         "energyCost": 80,
@@ -253,6 +267,7 @@
         ],
         "awakened": {
           "id": "maehwa_24sword",
+          "hanja": "二十四手梅花劍法",
           "name": "이십사수매화검법",
           "description": "24초식 연격. 적 1명에게 공격력 300% 피해, 주변 1칸에 160% 검기",
           "effects": [
@@ -279,6 +294,7 @@
       "sect": "sorim",
       "classId": "swordsman",
       "glyph": "✊",
+      "sprite": "./sprites/sect-sorim.png",
       "role": "밀치기와 기절로 전열을 흔드는 근접",
       "stats": {
         "hp": 900,
@@ -291,6 +307,7 @@
       },
       "skill": {
         "id": "diamond_palm",
+        "hanja": "金剛掌",
         "name": "금강장",
         "description": "적 1명에게 공격력 150% 피해 + 1초 기절",
         "energyCost": 90,
@@ -308,6 +325,7 @@
         ],
         "awakened": {
           "id": "nahan_sajahu",
+          "hanja": "羅漢拳·獅子吼",
           "name": "나한권·사자후",
           "description": "적 1명에게 공격력 220% 피해와 2초 기절",
           "effects": [
@@ -333,6 +351,7 @@
       "sect": "dangmun",
       "classId": "taoist",
       "glyph": "🐍",
+      "sprite": "./sprites/sect-dangmun.png",
       "role": "다수에게 독을 뿌리는 원거리",
       "stats": {
         "hp": 520,
@@ -345,6 +364,7 @@
       },
       "skill": {
         "id": "ten_thousand_poison",
+        "hanja": "萬毒陣",
         "name": "만독진",
         "description": "적 3명에게 4초 독 부여 (초당 공격력 25%, 최대 2중첩)",
         "energyCost": 75,
@@ -360,6 +380,7 @@
         ],
         "awakened": {
           "id": "mancheon_hwau",
+          "hanja": "滿天花雨",
           "name": "만천화우",
           "description": "적 4명에게 5초 독(초당 공격력 30%, 최대 5중첩)과 150% 피해",
           "effects": [
@@ -388,6 +409,7 @@
       "sect": "magyo",
       "classId": "guard",
       "glyph": "🩸",
+      "sprite": "./sprites/sect-magyo.png",
       "role": "피를 빨아 버티는 흡혈 탱커",
       "stats": {
         "hp": 860,
@@ -400,6 +422,7 @@
       },
       "skill": {
         "id": "blood_demon_art",
+        "hanja": "血魔功",
         "name": "혈마공",
         "description": "적 1명에게 공격력 200% 피해, 피해량의 50%를 회복",
         "energyCost": 85,
@@ -413,6 +436,7 @@
         ],
         "awakened": {
           "id": "cheonma_singong",
+          "hanja": "天魔新功",
           "name": "천마신공",
           "description": "적 1명의 기혈을 빨아들인다. 공격력 240% 피해, 피해량의 70% 회복",
           "effects": [
@@ -434,6 +458,7 @@
       "sect": "hwasan",
       "classId": "swordsman",
       "glyph": "🗡",
+      "sprite": "./sprites/sect-hwasan.png",
       "role": "광역 검기로 진형을 쓸어버리는 딜러",
       "stats": {
         "hp": 780,
@@ -446,6 +471,7 @@
       },
       "skill": {
         "id": "hwasan_burst",
+        "hanja": "華山爆烈劍",
         "name": "화산폭렬검",
         "description": "전방 부채꼴 2칸에 공격력 220% 피해",
         "energyCost": 90,
@@ -459,6 +485,7 @@
         ],
         "awakened": {
           "id": "maehwa_24sword",
+          "hanja": "二十四手梅花劍法",
           "name": "이십사수매화검법",
           "description": "전방 부채꼴 2칸에 공격력 260% 피해, 주변 1칸에 120% 검기",
           "effects": [
@@ -486,6 +513,7 @@
       "sect": "dangmun",
       "classId": "assassin",
       "glyph": "🦂",
+      "sprite": "./sprites/sect-dangmun.png",
       "role": "가장 센 적을 노리는 독 저격수",
       "stats": {
         "hp": 610,
@@ -498,6 +526,7 @@
       },
       "skill": {
         "id": "heaven_poison_snipe",
+        "hanja": "天毒狙擊",
         "name": "천독저격",
         "description": "공격력이 가장 높은 적에게 공격력 300% 피해 + 5중첩 독",
         "energyCost": 85,
@@ -517,6 +546,7 @@
         ],
         "awakened": {
           "id": "mancheon_hwau",
+          "hanja": "滿天花雨",
           "name": "만천화우",
           "description": "공격력이 가장 높은 적 2명에게 320% 피해와 5초 독",
           "effects": [
@@ -545,6 +575,7 @@
       "sect": "magyo",
       "classId": "taoist",
       "glyph": "👹",
+      "sprite": "./sprites/sect-magyo.png",
       "role": "광기로 전장을 뒤집는 술사",
       "stats": {
         "hp": 700,
@@ -557,6 +588,7 @@
       },
       "skill": {
         "id": "mad_demon",
+        "hanja": "狂魔降臨",
         "name": "광마강림",
         "description": "5초간 공격속도 +50%·흡혈 +20%, 주변 적에게 공격력 100% 피해",
         "energyCost": 80,
@@ -584,6 +616,7 @@
         ],
         "awakened": {
           "id": "cheonma_singong",
+          "hanja": "天魔新功",
           "name": "천마신공",
           "description": "전방 3칸에 180% 피해, 5초간 공속 +60%·흡혈 +30%",
           "effects": [
@@ -619,6 +652,7 @@
       "sect": "mudang",
       "classId": "guard",
       "glyph": "🌀",
+      "sprite": "./sprites/sect-mudang.png",
       "role": "보호막과 내공으로 아군을 감싸는 수호자",
       "stats": {
         "hp": 980,
@@ -631,6 +665,7 @@
       },
       "skill": {
         "id": "taeul_formation",
+        "hanja": "太乙陣法",
         "name": "태을진법",
         "description": "아군 3명에게 최대 체력 20% 보호막 4초",
         "energyCost": 100,
@@ -645,6 +680,7 @@
         ],
         "awakened": {
           "id": "taegeuk_singong",
+          "hanja": "太極神功·梯雲縱",
           "name": "태극신공·제운종",
           "description": "아군 4명에게 최대 체력 30% 보호막, 2명 회복, 내공 회복 +50%",
           "effects": [

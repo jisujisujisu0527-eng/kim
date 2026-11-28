@@ -5,6 +5,7 @@ import { computeSynergies } from './synergy';
 import { detectFormations } from './formation';
 import { boardCapForRound } from './rules';
 import { rollShop, type Rng } from './shop';
+import { emptyBoons } from './event';
 import type { GameState, PlacedUnit, UnitStar } from '../types/game';
 
 /**
@@ -38,10 +39,13 @@ export function createInitialState(data: GameData, rng: Rng = Math.random): Game
     enemy: enemiesForRound(data, 1),
     bench: createEmptyBoard(economy.benchSlots),
     shop: rollShop(data, 1, economy.shopSlots, rng),
+    shopLocked: false,
     synergies: computeSynergies(ally, data),
     formations: detectFormations(ally, data),
     scrolls: [],
     scrollOffer: null,
+    eventOffer: null,
+    boons: emptyBoons(),
     battle: null,
     lastResult: null,
     serial: 0,
@@ -94,6 +98,7 @@ export function createDemoState(data: GameData, rng: Rng = Math.random): GameSta
       { unitId: 'dangmun_king', sold: false },
       { unitId: 'mudang_taoist', sold: false },
     ],
+    shopLocked: false,
     synergies: computeSynergies(ally, data),
     formations: detectFormations(ally, data),
     scrolls: [
@@ -107,6 +112,8 @@ export function createDemoState(data: GameData, rng: Rng = Math.random): GameSta
       },
     ],
     scrollOffer: null,
+    eventOffer: null,
+    boons: emptyBoons(),
     battle: null,
     lastResult: null,
     serial: 20,
@@ -161,10 +168,13 @@ export function createHintDebugState(data: GameData): GameState {
       { unitId: 'sorim_monk', sold: false },
       { unitId: 'dangmun_thrower', sold: false },
     ],
+    shopLocked: false,
     synergies: [],
     formations: [],
     scrolls: [],
     scrollOffer: null,
+    eventOffer: null,
+    boons: emptyBoons(),
     battle: null,
     lastResult: null,
     serial: 200,
@@ -216,15 +226,40 @@ export function createDebugState(data: GameData, round: number, rng: Rng = Math.
     enemy: enemiesForRound(data, safeRound),
     bench,
     shop: rollShop(data, safeRound, economy.shopSlots, rng),
+    shopLocked: false,
     synergies: [],
     formations: [],
     scrolls: [],
     scrollOffer: null,
+    eventOffer: null,
+    boons: emptyBoons(),
     battle: null,
     lastResult: null,
     serial: 100,
   };
   return refresh(state, data);
+}
+
+/**
+ * 무림 기연 미리보기. (`?event=1`)
+ * 4라운드를 막 클리어한 상태로 두고 기연 선택창을 띄운다.
+ */
+export function createEventDebugState(data: GameData, rng: Rng = Math.random): GameState {
+  const state = createDebugState(data, 4, rng);
+  const pool = data.events.events;
+  const picked = pool[Math.floor(rng() * Math.max(1, pool.length))] ?? null;
+  state.phase = 'event';
+  state.eventOffer = picked;
+  state.lastResult = {
+    outcome: 'win',
+    round: 4,
+    roundName: state.stageName,
+    goldGained: 12,
+    interest: 2,
+    livesLost: 0,
+    finalRound: false,
+  };
+  return state;
 }
 
 /** 스테이지 JSON의 적 배치를 보드 상태로 바꾼다. */

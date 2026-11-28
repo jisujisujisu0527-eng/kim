@@ -1,4 +1,7 @@
-"""3단계 그레이박스 브라우저 검증: 430x764 모바일 뷰포트에서 실제 조작."""
+"""4단계 브라우저 검증: 430x764 모바일 뷰포트에서 실제 조작.
+
+치비 도트 스프라이트 로드 · 상점 잠금 · 이자 표시 · 4라운드 기연 · 붓글씨 컷인 ·
+콘솔 에러 0 · 문서/프레임 오버플로 0을 확인한다."""
 import os, threading, functools, http.server, socketserver, sys
 from playwright.sync_api import sync_playwright
 
@@ -73,6 +76,24 @@ def main():
         check('라운드 1', '1' in page.locator('.hud-round').inner_text())
         ov = overflow(page)
         check('오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
+        check('골드 카드에 이자 표시', '이자 +1' in page.locator('#interest-value').inner_text(),
+              page.locator('#interest-value').inner_text())
+
+        sprites = page.evaluate("""() => {
+          const imgs = Array.from(document.querySelectorAll('img.sp'));
+          return imgs.map(i => ({src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0,
+                                 w: i.naturalWidth, h: i.naturalHeight}));
+        }""")
+        check('치비 도트 스프라이트 렌더', len(sprites) >= 6, str(len(sprites)))
+        check('스프라이트 전부 로드(naturalWidth>0)',
+              len(sprites) > 0 and all(s['ok'] for s in sprites),
+              str([s for s in sprites if not s['ok']])[:200])
+        check('스프라이트 원본 128px', all(s['w'] == 128 and s['h'] == 128 for s in sprites),
+              str({(s['w'], s['h']) for s in sprites}))
+        check('상점 카드에 스프라이트', page.locator('.shop-card img.sp').count() == 4,
+              str(page.locator('.shop-card img.sp').count()))
+        check('상점 잠금 버튼', page.locator('[data-act="shop-lock"]').count() == 1)
+        check('잠금 해제 상태 라벨', '잠금' in page.locator('[data-act="shop-lock"]').inner_text())
         page.screenshot(path=SHOTS + 'ui-01-prep.png')
 
         print('\n[2] 상점 4칸 구매')
@@ -210,8 +231,26 @@ def main():
         check('출전 상한 5', '5/5' in page.locator('.zone-ally .zone-meta').inner_text(),
               page.locator('.zone-ally .zone-meta').inner_text())
         page.screenshot(path=SHOTS + 'ui-12-boss-prep.png')
+        check('보스 타일에 왕관', page.locator('.board-enemy .boss-crown').count() >= 1)
         page.locator('[data-act="start"]').click()
-        page.wait_for_timeout(2500)
+        page.wait_for_timeout(600)
+        cut = {'seen': False, 'grand': False, 'hanja': ''}
+        for _ in range(90):
+            page.wait_for_timeout(60)
+            if page.locator('.cutin.show').count():
+                cut['seen'] = True
+                text = page.locator('.cutin-hanja').inner_text().strip()
+                if text and not cut['hanja']:
+                    cut['hanja'] = text
+                    page.screenshot(path=SHOTS + 'ui-19-cutin.png')
+                if page.locator('.cutin.is-grand').count():
+                    cut['grand'] = True
+            if cut['grand']:
+                break
+        check('필살 무공 컷인 표시', cut['seen'], str(cut))
+        check('컷인에 무공 한자', len(cut['hanja']) > 0, cut['hanja'])
+        check('화경/보스 큰 컷인(is-grand)', cut['grand'], str(cut))
+        page.wait_for_timeout(900)
         page.screenshot(path=SHOTS + 'ui-13-boss-battle.png')
         page.locator('[data-act="skip"]').click()
         page.wait_for_timeout(600)
@@ -249,7 +288,100 @@ def main():
               str(page.locator('.bench-slot.bench-filled').count()))
         page.screenshot(path=SHOTS + 'ui-16-merge-bought.png')
 
-        print('\n[12] 협객 등급표 모달 열기 · 닫기')
+        print('\n[12] 상점 잠금 · 이자 표시')
+        page.goto(f'http://127.0.0.1:{port}/?seed=4242', wait_until='networkidle')
+        page.wait_for_timeout(400)
+        check('잠금 전 라벨', page.locator('[data-act="shop-lock"]').inner_text().strip() == '🔓 잠금',
+              page.locator('[data-act="shop-lock"]').inner_text())
+        page.locator('[data-act="shop-lock"]').click()
+        page.wait_for_timeout(250)
+        check('잠금 상태 라벨', page.locator('[data-act="shop-lock"]').inner_text().strip() == '🔒 잠금됨',
+              page.locator('[data-act="shop-lock"]').inner_text())
+        check('잠금 안내 문구', '다음 라운드 유지' in page.locator('.shop-head').inner_text(),
+              page.locator('.shop-head').inner_text())
+        check('잠금 토스트', page.locator('.toast').count() >= 1)
+        page.screenshot(path=SHOTS + 'ui-19-shop-lock.png')
+
+        gold = int(page.locator('#gold-value').inner_text())
+        interest = page.locator('#interest-value').inner_text().strip()
+        check('이자 표기 = 골드/10', interest == f'이자 +{min(5, gold // 10)}', f'{gold}골드 → {interest}')
+
+        # 비무를 시작하려면 진형에 한 명은 있어야 한다.
+        page.locator('[data-shop="0"]').click()
+        page.wait_for_timeout(200)
+        page.locator('[data-bench="0"]').click()
+        page.wait_for_timeout(150)
+        page.locator('.board-ally [data-cell="13"]').click()
+        page.wait_for_timeout(200)
+        check('잠금 상태에서도 구매·배치 가능', page.locator('.board-ally .cell-filled').count() == 1)
+        shop_before = page.evaluate("() => document.querySelector('.shop-grid').innerText.replace(/\\n/g, ' ')")
+
+        page.locator('[data-act="start"]').click()
+        page.wait_for_timeout(400)
+        page.locator('[data-act="speed"][data-speed="2"]').click()
+        page.wait_for_selector('.overlay .result-panel', timeout=60000)
+        page.locator('[data-act="continue"]').click()
+        page.wait_for_timeout(500)
+        shop_after = page.evaluate("() => document.querySelector('.shop-grid').innerText.replace(/\\n/g, ' ')")
+        check('잠금 시 다음 라운드에도 상점 유지', shop_after == shop_before, f'{shop_before} → {shop_after}')
+        check('잠금 자동 해제', page.locator('[data-act="shop-lock"]').inner_text().strip() == '🔓 잠금',
+              page.locator('[data-act="shop-lock"]').inner_text())
+        check('라운드 2 진입', page.locator('.hud-round b').inner_text().startswith('2'),
+              page.locator('.hud-round b').inner_text())
+        page.screenshot(path=SHOTS + 'ui-20-shop-locked-next.png')
+
+        gold_before = int(page.locator('#gold-value').inner_text())
+        page.locator('[data-act="reroll"]').click()
+        page.wait_for_timeout(250)
+        gold_after = int(page.locator('#gold-value').inner_text())
+        check('리롤 후 이자 실시간 갱신',
+              page.locator('#interest-value').inner_text().strip() == f'이자 +{min(5, gold_after // 10)}',
+              f'{gold_before} → {gold_after} / {page.locator("#interest-value").inner_text()}')
+
+        print('\n[13] 4라운드 클리어 → 무림 기연')
+        page.goto(f'http://127.0.0.1:{port}/?round=4&seed=5', wait_until='networkidle')
+        page.wait_for_timeout(400)
+        check('4라운드 진입', page.locator('.hud-round b').inner_text().startswith('4'))
+        page.locator('[data-act="start"]').click()
+        page.wait_for_timeout(400)
+        page.locator('[data-act="speed"][data-speed="2"]').click()
+        page.wait_for_selector('.overlay .result-panel', timeout=60000)
+        check('4라운드 비무 승리', page.locator('.result-title').inner_text().strip() == '승리',
+              page.locator('.result-title').inner_text())
+        page.locator('[data-act="continue"]').click()
+        page.wait_for_timeout(500)
+        check('기연 모달 표시', page.locator('.event-panel').count() == 1)
+        check('기연 제목·한자', page.locator('.event-title').inner_text().strip() != ''
+              and page.locator('.event-hanja').inner_text().strip() != '',
+              page.locator('.event-title').inner_text())
+        choices = page.locator('.event-choice')
+        check('선택지 2~3개', 2 <= choices.count() <= 3, str(choices.count()))
+        ov = overflow(page)
+        check('기연 오버레이 오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
+        page.screenshot(path=SHOTS + 'ui-21-event.png')
+
+        gold_before = int(page.locator('#gold-value').inner_text())
+        lives_before = int(page.locator('.hud-lives b').inner_text().replace('❤', '').strip())
+        bench_before = page.locator('.bench-slot.bench-filled').count()
+        first_hint = choices.first.inner_text()
+        choices.first.click()
+        page.wait_for_timeout(600)
+        check('기연 선택 후 5라운드', page.locator('.hud-round b').inner_text().startswith('5'),
+              page.locator('.hud-round b').inner_text())
+        check('기연 결과 토스트', page.locator('.toast').count() >= 1,
+              first_hint.replace('\n', ' | '))
+        changed = {
+            'gold': int(page.locator('#gold-value').inner_text()) != gold_before,
+            'life': int(page.locator('.hud-lives b').inner_text().replace('❤', '').strip()) != lives_before,
+            'bench': page.locator('.bench-slot.bench-filled').count() != bench_before,
+            'boon': page.locator('.f-boon').count() > 0,
+        }
+        check('기연 결과가 상태에 반영', any(changed.values()), f'{changed} / {first_hint.replace(chr(10), " | ")}')
+        page.screenshot(path=SHOTS + 'ui-22-event-picked.png')
+
+        print('\n[14] 협객 등급표 모달 열기 · 닫기')
+        page.goto(f'http://127.0.0.1:{port}/?merge=1&seed=1', wait_until='networkidle')
+        page.wait_for_timeout(400)
         check('등급표 버튼 표시', page.locator('[data-act="codex"]').count() == 1)
         page.locator('[data-act="codex"]').click()
         page.wait_for_timeout(300)
@@ -261,6 +393,8 @@ def main():
         check('코스트 구역 3개', page.locator('.codex-section').count() == 3)
         check('유닛 12행', page.locator('.codex-row').count() == 12,
               str(page.locator('.codex-row').count()))
+        check('등급표에 스프라이트', page.locator('.codex-row img.sp').count() == 12,
+              str(page.locator('.codex-row img.sp').count()))
         check('코스트 라벨', '1코스트' in page.inner_text('.codex-scroll') and '3코스트' in page.inner_text('.codex-scroll'))
         row = page.locator('.codex-row[data-unit="hwasan_swordsman"]')
         row_text = row.inner_text()

@@ -2,13 +2,15 @@ import type { GameData } from '../data';
 import { getRound } from '../data';
 import type { GameState } from '../types/game';
 import { simulateBattle } from './battle';
+import { interestFor } from './economy';
+import { applyEventChoice, emptyBoons, offerEvent } from './event';
 import { cloneState } from './placement';
 import { applyScroll, offerScrolls } from './scroll';
 import { rollShop, type Rng } from './shop';
 import { createInitialState, enemiesForRound, refresh } from './state';
 
 /**
- * 라운드 진행: 정비 → 비무 → 보상 → (비급서) → 다음 라운드.
+ * 라운드 진행: 정비 → 비무 → 보상 → (비급서/기연) → 다음 라운드.
  * 모두 새 상태를 반환한다.
  */
 
@@ -29,10 +31,8 @@ export function resolveBattle(state: GameState, data: GameData): GameState {
   const stage = getRound(data, next.round);
   const economy = data.balance.economy;
 
-  const interest = Math.min(
-    economy.maxInterest,
-    Math.floor(next.gold / 10) * economy.interestPer10Gold,
-  );
+  // 이자는 전투 전에 들고 있던 골드 기준(보상은 이자에 영향 없음).
+  const interest = interestFor(next.gold, economy);
 
   let goldGained = 0;
   let livesLost = 0;
@@ -46,6 +46,10 @@ export function resolveBattle(state: GameState, data: GameData): GameState {
 
   next.gold += goldGained;
   next.lives = Math.max(0, next.lives - livesLost);
+  // 기연 버프는 한 라운드만 유지된다.
+  if (next.boons.roundsLeft > 0) {
+    next.boons = { ...next.boons, roundsLeft: next.boons.roundsLeft - 1 };
+  }
   next.lastResult = {
     outcome,
     round: next.round,
@@ -82,6 +86,16 @@ export function continueAfterResult(
     return next;
   }
 
+  if (result.outcome === 'win' && data.events.offerRounds.includes(state.round)) {
+    const event = offerEvent(data, rng);
+    if (event) {
+      const next = cloneState(state);
+      next.phase = 'event';
+      next.eventOffer = event;
+      return next;
+    }
+  }
+
   return advanceRound(state, data, rng);
 }
 
@@ -103,6 +117,20 @@ export function pickScroll(
   return { state: next, message: applied.message || scroll.description };
 }
 
+/** 기연 선택지를 고르고 다음 라운드로 넘어간다. */
+export function pickEvent(
+  state: GameState,
+  data: GameData,
+  eventId: string,
+  choiceId: string,
+  rng: Rng = Math.random,
+): ScrollPickResult {
+  const applied = applyEventChoice(state, data, eventId, choiceId, rng);
+  if (applied.state === state) return { state, message: '' };
+  const next = advanceRound(refresh(applied.state, data), data, rng);
+  return { state: next, message: applied.message };
+}
+
 export function advanceRound(state: GameState, data: GameData, rng: Rng = Math.random): GameState {
   const next = cloneState(state);
   next.round = Math.min(next.totalRounds, next.round + 1);
@@ -110,11 +138,18 @@ export function advanceRound(state: GameState, data: GameData, rng: Rng = Math.r
   next.stageName = stage.name;
   next.stageDescription = stage.description;
   next.enemy = enemiesForRound(data, next.round);
-  next.shop = rollShop(data, next.round, data.balance.economy.shopSlots, rng);
+  // 상점 잠금: 한 라운드만 상점을 그대로 들고 간다(잠금은 자동 해제).
+  if (next.shopLocked) {
+    next.shopLocked = false;
+  } else {
+    next.shop = rollShop(data, next.round, data.balance.economy.shopSlots, rng);
+  }
   next.phase = 'prep';
   next.battle = null;
   next.lastResult = null;
   next.scrollOffer = null;
+  next.eventOffer = null;
+  next.boons = next.boons.roundsLeft > 0 ? next.boons : emptyBoons();
   return refresh(next, data);
 }
 
@@ -123,9 +158,11 @@ function retryRound(state: GameState, data: GameData, rng: Rng): GameState {
   const next = cloneState(state);
   next.enemy = enemiesForRound(data, next.round);
   next.shop = rollShop(data, next.round, data.balance.economy.shopSlots, rng);
+  next.shopLocked = false;
   next.phase = 'prep';
   next.battle = null;
   next.lastResult = null;
+  next.eventOffer = null;
   return refresh(next, data);
 }
 

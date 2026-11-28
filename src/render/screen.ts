@@ -2,12 +2,16 @@ import type { GameData } from '../data';
 import { getUnit } from '../data';
 import { shopHints } from '../engine/hints';
 import { buildCodex, CODEX_MERGE_RULE, type CodexEntry } from '../engine/codex';
+import { interestFor } from '../engine/economy';
+import { choiceCost } from '../engine/event';
 import type {
   ActiveScroll,
+  ClassId,
   FormationInfo,
   GameState,
   PlacedUnit,
   SaveData,
+  SectId,
   UnitStar,
 } from '../types/game';
 
@@ -26,9 +30,12 @@ export interface UiState {
 interface UnitVisual {
   name: string;
   glyph: string;
+  sprite: string;
   color: string;
   sectName: string;
   className: string;
+  classId?: ClassId;
+  sect?: SectId;
   cost: number;
   star: UnitStar;
   skillName: string;
@@ -36,6 +43,14 @@ interface UnitVisual {
   awaken: boolean;
   hanja: string;
 }
+
+/** 병종 배지에 쓰는 한 글자 */
+const CLASS_MARK: Record<ClassId, string> = {
+  guard: '護',
+  swordsman: '劍',
+  assassin: '暗',
+  taoist: '道',
+};
 
 export function renderScreen(
   root: HTMLElement,
@@ -47,14 +62,22 @@ export function renderScreen(
   root.innerHTML = `
     <div class="app-shell">
       <div class="game-frame phase-${state.phase}">
-        ${renderHud(state)}
+        ${renderHud(state, data)}
         <div class="field" id="field">
           ${renderZone('enemy', state, data, ui)}
           <div class="versus"><span></span><b>VS</b><span></span></div>
           ${renderZone('ally', state, data, ui)}
           ${state.phase === 'combat' && state.battle ? renderBattleLayer(state) : ''}
           <canvas class="fx-canvas" id="fx-canvas"></canvas>
-          <div class="cutin" id="cutin"></div>
+          <div class="cutin" id="cutin" aria-hidden="true">
+            <i class="cutin-beam"></i>
+            <i class="cutin-ink"></i>
+            <span class="cutin-hanja"></span>
+            <span class="cutin-stack">
+              <span class="cutin-name"></span>
+              <span class="cutin-sub"></span>
+            </span>
+          </div>
         </div>
         ${renderSynergies(state)}
         ${renderBuffs(state)}
@@ -77,11 +100,15 @@ const PHASE_LABEL: Record<GameState['phase'], string> = {
   combat: '비무',
   result: '결과',
   scroll: '비급서',
+  event: '기연',
   victory: '승리',
   defeat: '패배',
 };
 
-function renderHud(state: GameState): string {
+function renderHud(state: GameState, data: GameData): string {
+  const economy = data.balance.economy;
+  const interest = interestFor(state.gold, economy);
+  const capped = interest >= economy.maxInterest;
   return `
     <header class="hud">
       <div class="hud-item hud-round">
@@ -91,6 +118,9 @@ function renderHud(state: GameState): string {
       <div class="hud-item hud-gold">
         <span class="hud-k">골드</span>
         <b><span class="ico">🪙</span><span id="gold-value">${state.gold}</span></b>
+        <span class="hud-interest${capped ? ' is-max' : ''}" id="interest-value" title="다음 라운드 이자">
+          이자 +${interest}${capped ? ' <em>최대</em>' : ''}
+        </span>
       </div>
       <div class="hud-item hud-lives">
         <span class="hud-k">생명</span>
@@ -99,6 +129,19 @@ function renderHud(state: GameState): string {
       <div class="hud-item hud-phase" data-phase="${state.phase}">${PHASE_LABEL[state.phase]}</div>
     </header>
   `;
+}
+
+/** 치비 도트 스프라이트 + 병종 배지(보스는 왕관). */
+function unitArt(visual: UnitVisual, mirror = false): string {
+  const cls = visual.classId ? ` cls-${visual.classId}` : '';
+  const badge = visual.classId
+    ? `<i class="cls-badge" data-cls="${visual.classId}" title="${visual.className}">${CLASS_MARK[visual.classId]}</i>`
+    : '';
+  const crown = visual.boss ? '<i class="boss-crown" aria-hidden="true">♛</i>' : '';
+  const img = visual.sprite
+    ? `<img class="sp${mirror ? ' is-mirror' : ''}" src="${visual.sprite}" alt="" draggable="false" decoding="async" />`
+    : `<span class="sp-fallback">${visual.glyph}</span>`;
+  return `<span class="unit-art${cls}${visual.boss ? ' is-bossart' : ''}">${img}${badge}${crown}</span>`;
 }
 
 // ── 진형 ──────────────────────────────────────────────────
@@ -193,7 +236,7 @@ function renderTile(
   return `
     <div class="${classes}" ${attrs} data-inst="${placed.instanceId}"
       style="--c:${visual.color}" aria-label="${visual.name} ${visual.star}성">
-      <span class="unit-glyph">${visual.glyph}</span>
+      ${unitArt(visual, attrs.includes('data-side="enemy"'))}
       <span class="unit-stars">${'★'.repeat(visual.star)}</span>
       <span class="unit-name">${visual.name}</span>
       ${visual.awaken ? '<span class="awaken-mark">化</span>' : ''}
@@ -251,6 +294,18 @@ function renderBuffs(state: GameState): string {
       </span>
     `);
   }
+  if (state.boons.roundsLeft > 0) {
+    const boon: string[] = [];
+    if (state.boons.attackPercent > 0) boon.push(`공격력 +${Math.round(state.boons.attackPercent * 100)}%`);
+    if (state.boons.hpPercent > 0) boon.push(`체력 +${Math.round(state.boons.hpPercent * 100)}%`);
+    if (boon.length > 0) {
+      parts.push(`
+        <span class="buff f-boon" title="무림 기연으로 받은 이번 라운드 버프">
+          <i>緣</i>${boon.join(' · ')}
+        </span>
+      `);
+    }
+  }
 
   if (parts.length === 0) {
     return `<div class="buff-strip"><span class="syn-empty">진법·비급서 없음 · 배치 모양과 3라운드 보상으로 얻습니다</span></div>`;
@@ -280,7 +335,7 @@ function renderTray(state: GameState, data: GameData, ui: UiState): string {
         .join(' ');
       return `
         <div class="${classes}" ${attrs} data-inst="${placed.instanceId}" style="--c:${visual.color}">
-          <span class="bench-glyph">${visual.glyph}</span>
+          ${unitArt(visual)}
           <span class="bench-name">${visual.name}</span>
           <span class="bench-stars">${'★'.repeat(visual.star)}</span>
         </div>
@@ -314,7 +369,7 @@ function renderActionBar(state: GameState, data: GameData, ui: UiState): string 
   return `
     <div class="action-bar">
       <span class="action-name" style="--c:${visual.color}">
-        ${visual.glyph} ${visual.name} <em>${'★'.repeat(visual.star)}</em>
+        ${unitArt(visual)} ${visual.name} <em>${'★'.repeat(visual.star)}</em>
       </span>
       <button class="action-btn sell" type="button" data-act="sell">판매 +${price}🪙</button>
       <button class="action-btn close" type="button" data-act="deselect" aria-label="선택 해제">✕</button>
@@ -350,7 +405,22 @@ function renderShop(state: GameState, data: GameData): string {
           }">
           <span class="card-cost">${unit.cost}🪙</span>
           ${mergeReady ? '<span class="card-merge">합체 가능!</span>' : owned > 0 ? `<span class="card-owned">보유 ${owned}</span>` : ''}
-          <span class="card-glyph" style="--sc:${sect?.color ?? '#888'}">${unit.glyph}</span>
+          ${unitArt({
+            name: unit.name,
+            glyph: unit.glyph,
+            sprite: unit.sprite,
+            color: sect?.color ?? '#888',
+            sectName: sect?.name ?? '',
+            className: cls?.name ?? '',
+            classId: unit.classId,
+            sect: unit.sect,
+            cost: unit.cost,
+            star: 1,
+            skillName: unit.skill.name,
+            boss: false,
+            awaken: false,
+            hanja: unit.hanja,
+          })}
           <span class="card-name">${unit.name}</span>
           <span class="card-tags">
             <em style="--tc:${sect?.color ?? '#888'}">${sect?.name ?? ''}</em>
@@ -365,8 +435,13 @@ function renderShop(state: GameState, data: GameData): string {
   return `
     <section class="shop">
       <div class="shop-head">
-        <span>상점</span>
+        <span class="shop-title">상점${state.shopLocked ? '<em class="lock-note">다음 라운드 유지</em>' : ''}</span>
         <span class="shop-tools">
+          <button class="lock-btn${state.shopLocked ? ' is-on' : ''}" type="button" data-act="shop-lock"
+            aria-pressed="${state.shopLocked ? 'true' : 'false'}"
+            title="${state.shopLocked ? '잠금 해제' : '잠그면 다음 라운드에도 이 상점이 유지됩니다'}">
+            ${state.shopLocked ? '🔒 잠금됨' : '🔓 잠금'}
+          </button>
           <button class="codex-btn" type="button" data-act="codex" title="${CODEX_MERGE_RULE}">등급표</button>
           <button class="reroll${affordable ? '' : ' is-disabled'}" type="button" data-act="reroll">
             리롤 <em>${rerollCost}</em>🪙
@@ -415,7 +490,22 @@ function renderCodex(data: GameData): string {
 function renderCodexRow(entry: CodexEntry): string {
   return `
     <div class="codex-row" data-unit="${entry.id}" style="--c:${entry.sectColor}">
-      <span class="codex-glyph">${entry.glyph}</span>
+      ${unitArt({
+        name: entry.name,
+        glyph: entry.glyph,
+        sprite: entry.sprite,
+        color: entry.sectColor,
+        sectName: entry.sectName,
+        className: entry.className,
+        classId: entry.classId,
+        sect: entry.sect,
+        cost: entry.cost,
+        star: 3,
+        skillName: entry.skillName,
+        boss: false,
+        awaken: false,
+        hanja: entry.hanja,
+      })}
       <span class="codex-body">
         <span class="codex-name">
           <b>${entry.name}</b><em>${entry.hanja}</em>
@@ -501,6 +591,10 @@ function renderBottomBar(state: GameState): string {
 // ── 오버레이 ──────────────────────────────────────────────
 
 function renderOverlay(state: GameState, data: GameData, best: SaveData): string {
+  if (state.phase === 'event' && state.eventOffer) {
+    return renderEventOffer(state, state.eventOffer);
+  }
+
   if (state.phase === 'result' && state.lastResult) {
     const result = state.lastResult;
     const title = result.outcome === 'win' ? '승리' : result.outcome === 'draw' ? '무승부' : '패배';
@@ -571,6 +665,39 @@ function renderOverlay(state: GameState, data: GameData, best: SaveData): string
   return '';
 }
 
+// ── 무림 기연 ─────────────────────────────────────────────
+
+function renderEventOffer(state: GameState, event: GameState['eventOffer']): string {
+  if (!event) return '';
+  return `
+    <div class="overlay event-overlay">
+      <div class="panel event-panel" style="--c:${event.color}">
+        <span class="panel-kicker">${state.round}라운드 클리어 · 무림 기연</span>
+        <h2 class="result-title event-title">${event.name}</h2>
+        <span class="event-hanja">${event.hanja}</span>
+        <p class="panel-note event-desc">${event.description}</p>
+        <div class="event-choices">
+          ${event.choices
+            .map((choice) => {
+              const cost = choiceCost(choice.effects);
+              const poor = state.gold + cost < 0;
+              return `
+                <button class="event-choice${poor ? ' is-poor' : ''}" type="button"
+                  data-act="event-pick" data-event="${event.id}" data-choice="${choice.id}"
+                  ${poor ? 'disabled' : ''}>
+                  <span class="event-choice-label">${choice.label}</span>
+                  <span class="event-choice-hint">${choice.hint}</span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+        <p class="event-foot">한 가지만 고를 수 있습니다 · 남은 생명 ${state.lives} · 보유 골드 ${state.gold}</p>
+      </div>
+    </div>
+  `;
+}
+
 // ── 전투 레이어 ───────────────────────────────────────────
 
 function renderBattleLayer(state: GameState): string {
@@ -579,8 +706,27 @@ function renderBattleLayer(state: GameState): string {
   const nodes = Object.values(battle.units)
     .map(
       (unit) => `
-      <div class="bt-unit${unit.boss ? ' is-boss' : ''}" data-bt="${unit.id}" style="--c:${unit.color}">
-        <span class="bt-glyph">${unit.glyph}</span>
+      <div class="bt-unit${unit.boss ? ' is-boss' : ''}${unit.star === 3 ? ' is-awaken' : ''}"
+        data-bt="${unit.id}" data-side="${unit.side}" data-star="${unit.star}" style="--c:${unit.color}">
+        ${unitArt(
+          {
+            name: unit.name,
+            glyph: unit.glyph,
+            sprite: unit.sprite,
+            color: unit.color,
+            sectName: '',
+            className: '',
+            classId: unit.classId,
+            sect: unit.sect,
+            cost: 0,
+            star: unit.star,
+            skillName: '',
+            boss: unit.boss,
+            awaken: unit.star === 3,
+            hanja: '',
+          },
+          unit.side === 'enemy',
+        )}
         <span class="bt-stars">${'★'.repeat(unit.star)}</span>
         <div class="bt-bars">
           <i class="bt-hp"></i>
@@ -605,6 +751,7 @@ export function visualOf(placed: PlacedUnit, data: GameData): UnitVisual {
       return {
         name: boss.name,
         glyph: boss.glyph,
+        sprite: boss.sprite,
         color: boss.color,
         sectName: '보스',
         className: boss.title,
@@ -614,6 +761,8 @@ export function visualOf(placed: PlacedUnit, data: GameData): UnitVisual {
         boss: true,
         awaken: false,
         hanja: boss.hanja,
+        sect: 'magyo',
+        classId: 'taoist',
       };
     }
   }
@@ -625,6 +774,7 @@ export function visualOf(placed: PlacedUnit, data: GameData): UnitVisual {
   return {
     name: unit.name,
     glyph: unit.glyph,
+    sprite: unit.sprite,
     color: sect?.color ?? '#a9a9a9',
     sectName: sect?.name ?? '',
     className: cls?.name ?? '',
@@ -634,6 +784,8 @@ export function visualOf(placed: PlacedUnit, data: GameData): UnitVisual {
     boss: false,
     awaken: placed.star === 3,
     hanja: unit.hanja,
+    sect: unit.sect,
+    classId: unit.classId,
   };
 }
 

@@ -1,5 +1,5 @@
 import type { GameData } from '../data';
-import type { UnitCost, UnitStar } from '../types/game';
+import type { ClassId, SectId, UnitCost, UnitStar } from '../types/game';
 
 /**
  * 협객 등급표(도감) 데이터 조립.
@@ -18,8 +18,11 @@ export interface CodexEntry {
   name: string;
   hanja: string;
   glyph: string;
+  sprite: string;
   role: string;
   cost: UnitCost;
+  sect: SectId;
+  classId: ClassId;
   sectName: string;
   sectColor: string;
   className: string;
@@ -57,8 +60,11 @@ export function buildCodex(data: GameData): CodexSection[] {
           name: unit.name,
           hanja: unit.hanja,
           glyph: unit.glyph,
+          sprite: unit.sprite,
           role: unit.role,
           cost: unit.cost,
+          sect: unit.sect,
+          classId: unit.classId,
           sectName: sect?.name ?? '',
           sectColor: sect?.color ?? '#8d919c',
           className: cls?.name ?? '',

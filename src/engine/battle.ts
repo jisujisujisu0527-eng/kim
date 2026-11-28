@@ -44,9 +44,11 @@ interface Fighter {
   unitId: string;
   name: string;
   glyph: string;
+  sprite: string;
   color: string;
   star: UnitStar;
   boss: boolean;
+  cost: number;
   sect?: SectId;
   classId?: ClassId;
   x: number;
@@ -228,7 +230,9 @@ function makeAlly(
   const rule = rules.get(placed.instanceId);
 
   const starMul = data.balance.starMultipliers;
-  const maxHp = Math.round(unit.stats.hp * (starMul.hp[placed.star - 1] ?? 1));
+  const maxHp = Math.round(
+    unit.stats.hp * (starMul.hp[placed.star - 1] ?? 1) * (1 + (rule?.hpPercent ?? 0)),
+  );
   const atk = unit.stats.atk * (starMul.atk[placed.star - 1] ?? 1) * (1 + (rule?.attackPercent ?? 0));
   const skill: UnitSkill =
     placed.star === 3 && unit.skill.awakened
@@ -244,9 +248,11 @@ function makeAlly(
     unitId: unit.id,
     name: unit.name,
     glyph: unit.glyph,
+    sprite: unit.sprite,
     color,
     star: placed.star,
     boss: false,
+    cost: unit.cost,
     sect: unit.sect,
     classId: unit.classId,
     x: placed.cell.col + 0.5,
@@ -301,9 +307,11 @@ function makeAlly(
       side: 'ally',
       name: unit.name,
       glyph: unit.glyph,
+      sprite: unit.sprite,
       color,
       star: placed.star,
       boss: false,
+      cost: unit.cost,
       sect: unit.sect,
       classId: unit.classId,
     },
@@ -317,6 +325,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
 
   let name: string = placed.unitId;
   let glyph = '?';
+  let sprite = '';
   let color = '#b03a5b';
   let stats = {
     hp: 500,
@@ -331,6 +340,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
   let sect: SectId | undefined;
   let classId: ClassId | undefined;
   let boss = false;
+  let enemyCost = 1;
   let passive: { evade?: number; counterChance?: number; counterPower?: number } = {};
 
   if (placed.unitId.startsWith('boss:')) {
@@ -338,6 +348,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
     if (bossData) {
       name = bossData.name;
       glyph = bossData.glyph;
+      sprite = bossData.sprite;
       color = bossData.color;
       stats = bossData.stats;
       skill = bossData.skill;
@@ -348,6 +359,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
     if (unit) {
       name = unit.name;
       glyph = unit.glyph;
+      sprite = unit.sprite;
       color = sectColor(data, unit.sect);
       stats = unit.stats;
       skill =
@@ -356,6 +368,7 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
           : unit.skill;
       sect = unit.sect;
       classId = unit.classId;
+      enemyCost = unit.cost;
       passive = unit.passive ?? {};
     }
   }
@@ -367,9 +380,11 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
     unitId: placed.unitId,
     name,
     glyph,
+    sprite,
     color,
     star: placed.star,
     boss,
+    cost: enemyCost,
     sect,
     classId,
     x: placed.cell.col + 0.5,
@@ -424,9 +439,11 @@ function makeEnemy(placed: PlacedUnit, data: GameData): Fighter {
       side: 'enemy',
       name,
       glyph,
+      sprite,
       color,
       star: placed.star,
       boss,
+      cost: enemyCost,
       sect,
       classId,
     },
@@ -817,7 +834,7 @@ function castSkill(
     from: caster.id,
     name: caster.skill.name,
     color: caster.color,
-    hanja: '',
+    hanja: caster.skill.hanja ?? '',
   });
 
   for (const effect of caster.skill.effects) {
