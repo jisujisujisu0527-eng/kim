@@ -300,7 +300,7 @@ def main():
         check('잠금 안내 문구', '다음 라운드 유지' in page.locator('.shop-head').inner_text(),
               page.locator('.shop-head').inner_text())
         check('잠금 토스트', page.locator('.toast').count() >= 1)
-        page.screenshot(path=SHOTS + 'ui-19-shop-lock.png')
+        page.screenshot(path=SHOTS + 'ui-23-shop-lock.png')
 
         gold = int(page.locator('#gold-value').inner_text())
         interest = page.locator('#interest-value').inner_text().strip()
@@ -328,7 +328,7 @@ def main():
               page.locator('[data-act="shop-lock"]').inner_text())
         check('라운드 2 진입', page.locator('.hud-round b').inner_text().startswith('2'),
               page.locator('.hud-round b').inner_text())
-        page.screenshot(path=SHOTS + 'ui-20-shop-locked-next.png')
+        page.screenshot(path=SHOTS + 'ui-24-shop-locked-next.png')
 
         gold_before = int(page.locator('#gold-value').inner_text())
         page.locator('[data-act="reroll"]').click()
@@ -358,7 +358,7 @@ def main():
         check('선택지 2~3개', 2 <= choices.count() <= 3, str(choices.count()))
         ov = overflow(page)
         check('기연 오버레이 오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
-        page.screenshot(path=SHOTS + 'ui-21-event.png')
+        page.screenshot(path=SHOTS + 'ui-25-event.png')
 
         gold_before = int(page.locator('#gold-value').inner_text())
         lives_before = int(page.locator('.hud-lives b').inner_text().replace('❤', '').strip())
@@ -377,7 +377,7 @@ def main():
             'boon': page.locator('.f-boon').count() > 0,
         }
         check('기연 결과가 상태에 반영', any(changed.values()), f'{changed} / {first_hint.replace(chr(10), " | ")}')
-        page.screenshot(path=SHOTS + 'ui-22-event-picked.png')
+        page.screenshot(path=SHOTS + 'ui-26-event-picked.png')
 
         print('\n[14] 협객 등급표 모달 열기 · 닫기')
         page.goto(f'http://127.0.0.1:{port}/?merge=1&seed=1', wait_until='networkidle')
