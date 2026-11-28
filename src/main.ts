@@ -1,7 +1,7 @@
 import './style.css';
 import './render/extra.css';
 import { loadGameData } from './data';
-import { createDebugState, createDemoState, createInitialState, refresh } from './engine/state';
+import { createDebugState, createDemoState, createHintDebugState, createInitialState, refresh } from './engine/state';
 import {
   buyUnit,
   moveUnit,
@@ -35,22 +35,27 @@ if (!root) {
 
 const params = new URLSearchParams(window.location.search);
 const isDemo = params.get('demo') === '1';
+const isHintDemo = params.get('merge') === '1';
 const seedParam = params.get('seed');
 const rng: Rng = seedParam ? createRng(Number(seedParam) || 1) : Math.random;
 const roundParam = params.get('round');
 
-let state: GameState = isDemo
-  ? createDemoState(data, rng)
-  : roundParam
-    ? createDebugState(data, Number(roundParam) || 1, rng)
-    : createInitialState(data, rng);
+let state: GameState = isHintDemo
+  ? createHintDebugState(data)
+  : isDemo
+    ? createDemoState(data, rng)
+    : roundParam
+      ? createDebugState(data, Number(roundParam) || 1, rng)
+      : createInitialState(data, rng);
 let best = loadSave(data.balance);
 let player: BattlePlayer | null = null;
-const ui: UiState = { selected: null, speed: data.balance.combat.speedOptions[0] ?? 1 };
+const ui: UiState = { selected: null, speed: data.balance.combat.speedOptions[0] ?? 1, codexOpen: false };
 
 function draw(): void {
   player?.destroy();
   player = null;
+  // 등급표는 정비 화면에서만 연다.
+  if (state.phase !== 'prep') ui.codexOpen = false;
   renderScreen(root as HTMLElement, state, data, ui, best);
 
   if (state.phase === 'combat' && state.battle) {
@@ -170,6 +175,18 @@ function onAction(action: string, el: HTMLElement): void {
       draw();
       break;
     }
+    case 'codex': {
+      ui.selected = null;
+      ui.codexOpen = true;
+      draw();
+      break;
+    }
+    case 'codex-close': {
+      if (!ui.codexOpen) return;
+      ui.codexOpen = false;
+      draw();
+      break;
+    }
     case 'continue': {
       state = continueAfterResult(state, data, rng);
       if (state.phase === 'victory' || state.phase === 'defeat') {
@@ -252,6 +269,11 @@ bindInput(root, {
   onAction,
   onShop,
   onScroll,
+});
+
+// 키보드(Esc)로도 등급표를 닫는다.
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && ui.codexOpen) onAction('codex-close', root as HTMLElement);
 });
 
 draw();

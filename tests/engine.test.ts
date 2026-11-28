@@ -3,7 +3,7 @@
  * 실행: npm run test:engine
  */
 import { loadGameData } from '../src/data';
-import { createInitialState, enemiesForRound, refresh } from '../src/engine/state';
+import { createInitialState, createHintDebugState, enemiesForRound, refresh } from '../src/engine/state';
 import { buyUnit, moveUnit, resolveMerges, sellUnit, reroll, cloneState } from '../src/engine/placement';
 import { detectFormations } from '../src/engine/formation';
 import { simulateBattle } from '../src/engine/battle';
@@ -11,6 +11,8 @@ import { applyScroll, offerScrolls } from '../src/engine/scroll';
 import { continueAfterResult, pickScroll, resolveBattle, startBattle } from '../src/engine/round';
 import { createRng } from '../src/engine/rng';
 import { buildUnitRules, boardCapForRound } from '../src/engine/rules';
+import { countOwned, mergeReadyOnBuy, shopHints } from '../src/engine/hints';
+import { buildCodex, CODEX_MERGE_RULE } from '../src/engine/codex';
 import { renderScreen } from '../src/render/screen';
 import { loadSave, recordProgress } from '../src/storage';
 import type { GameState, PlacedUnit } from '../src/types/game';
@@ -321,7 +323,7 @@ function put(state: GameState, unitId: string, star: 1 | 2 | 3, col: number, row
 {
   console.log('\n[화면] 단계별 렌더 문자열');
   const root = { innerHTML: '' } as unknown as HTMLElement;
-  const ui = { selected: null, speed: 1 };
+  const ui = { selected: null, speed: 1, codexOpen: false };
   const best = { version: 1, bestRound: 4, bestRoundName: '무명 검객단', victories: 2, runs: 3, updatedAt: '' };
 
   const prep = createInitialState(data, createRng(1));
@@ -374,6 +376,79 @@ function put(state: GameState, unitId: string, star: 1 | 2 | 3, col: number, row
   check('승리 횟수 +1', won.victories === 1 && won.bestRound === 10);
   const lower = recordProgress(data.balance, won, { clearedRound: 2, roundName: '흑풍채 습격', victory: false });
   check('낮은 기록은 덮어쓰지 않음', lower.bestRound === 10 && lower.bestRoundName.includes('천마'));
+}
+
+// ── 10. 상점 합체 표시 · 협객 등급표 ────────────────────
+{
+  console.log('\n[합체 표시] 상점 카드 빨간 테두리 · 보유 수');
+  const state = createInitialState(data, createRng(13));
+  state.ally = Array.from({ length: 16 }, () => null);
+  state.bench = Array.from({ length: 4 }, () => null);
+  state.bench[0] = { instanceId: 'h1', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  state.shop = [
+    { unitId: 'hwasan_swordsman', sold: false },
+    { unitId: 'sorim_monk', sold: false },
+    { unitId: 'dangmun_thrower', sold: false },
+    { unitId: 'hwasan_swordsman', sold: true },
+  ];
+
+  check('보유 1명은 합체 아님', !mergeReadyOnBuy(state, 'hwasan_swordsman'));
+  check('보유 수 1', countOwned(state, 'hwasan_swordsman').total === 1);
+  let hints = shopHints(state);
+  check('보유 1 카드 표시', hints[0]?.owned === 1 && hints[0]?.mergeReady === false);
+  check('미보유 카드 표시 없음', hints[1]?.owned === 0 && hints[1]?.mergeReady === false);
+
+  state.bench[1] = { instanceId: 'h2', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  state.bench[2] = { instanceId: 'h3', unitId: 'dangmun_thrower', star: 1, cell: { col: 0, row: 0 } };
+  hints = shopHints(state);
+  check('1성 2명 → 합체 가능', hints[0]?.mergeReady === true);
+  check('합체 가능 카드도 보유 2', hints[0]?.owned === 2);
+  check('영입된 칸은 표시 없음', hints[3]?.owned === 0 && hints[3]?.mergeReady === false);
+
+  // 사면 즉시 화경까지 연쇄 승급하는 경우 (1성 2 + 2성 2)
+  const cascade = cloneState(state);
+  put(cascade, 'hwasan_swordsman', 2, 0, 3);
+  put(cascade, 'hwasan_swordsman', 2, 1, 3);
+  cascade.gold = 10;
+  check('1성 2 + 2성 2도 합체 가능', mergeReadyOnBuy(cascade, 'hwasan_swordsman'));
+  const bought = buyUnit(cascade, data, 0, createRng(1));
+  check('구매 즉시 3성 화경', bought.merges.some((m) => m.star === 3 && m.awaken),
+    bought.merges.map((m) => `${m.star}성`).join(','));
+  check('구매 후 1성 사라짐', countOwned(bought.state, 'hwasan_swordsman').byStar[0] === 0);
+
+  console.log('\n[등급표] 12종 · 코스트별 정리');
+  const codex = buildCodex(data);
+  check('3개 코스트 구역', codex.length === 3, `${codex.length}`);
+  check('코스트별 4종', codex.every((section) => section.entries.length === 4));
+  check('전체 12종', codex.reduce((sum, section) => sum + section.entries.length, 0) === 12);
+  const sword = codex[0]?.entries.find((entry) => entry.id === 'hwasan_swordsman');
+  check('1·2·3성 HP 배율 반영',
+    sword?.stats.map((stat) => stat.hp).join(',') === '560,1008,1792',
+    sword?.stats.map((stat) => stat.hp).join(','));
+  check('1·2·3성 공격 배율 반영',
+    sword?.stats.map((stat) => stat.atk).join(',') === '58,104,186',
+    sword?.stats.map((stat) => stat.atk).join(','));
+  check('문파·병종 이름 포함', sword?.sectName === '화산' && sword?.className === '검객');
+  check('모든 유닛에 대표 무공·화경 무공',
+    codex.every((section) => section.entries.every((entry) => entry.skillName && entry.awakenName && entry.skillDesc)));
+
+  const root2 = { innerHTML: '' } as unknown as HTMLElement;
+  const best2 = { version: 1, bestRound: 0, bestRoundName: '', victories: 0, runs: 0, updatedAt: '' };
+  renderScreen(root2, state, data, { selected: null, speed: 1, codexOpen: false }, best2);
+  check('상점 카드에 합체 가능 배지', root2.innerHTML.includes('합체 가능!') && root2.innerHTML.includes('is-merge'));
+  check('상점 카드에 보유 표시', root2.innerHTML.includes('보유 1'));
+  check('상점 헤더에 등급표 버튼', root2.innerHTML.includes('data-act="codex"'));
+  check('등급표 닫힌 상태', !root2.innerHTML.includes('codex-panel'));
+
+  renderScreen(root2, state, data, { selected: null, speed: 1, codexOpen: true }, best2);
+  check('등급표 모달 열림', root2.innerHTML.includes('codex-panel') && root2.innerHTML.includes('협객 등급표'));
+  check('등급표에 승급 규칙', root2.innerHTML.includes(CODEX_MERGE_RULE));
+  check('등급표에 코스트 구역', root2.innerHTML.includes('1코스트') && root2.innerHTML.includes('3코스트'));
+  check('등급표에 12행', (root2.innerHTML.match(/class="codex-row"/g) ?? []).length === 12,
+    `${(root2.innerHTML.match(/class="codex-row"/g) ?? []).length}`);
+  check('등급표에 화경 표시', root2.innerHTML.includes('화경') && root2.innerHTML.includes('이십사수매화검법'));
+  check('등급표 닫기 버튼', root2.innerHTML.includes('data-act="codex-close"'));
+  check('예시 상태: 1성 2명 + 2성 2명', shopHints(createHintDebugState(data))[0]?.mergeReady === true);
 }
 
 console.log('');

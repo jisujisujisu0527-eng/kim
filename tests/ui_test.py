@@ -218,6 +218,84 @@ def main():
         check('보스전 결과 화면', page.locator('.overlay').count() == 1)
         page.screenshot(path=SHOTS + 'ui-14-boss-result.png')
 
+        print('\n[11] 상점 합체 배지 · 구매 즉시 화경')
+        page.goto(f'http://127.0.0.1:{port}/?merge=1&seed=1', wait_until='networkidle')
+        page.wait_for_timeout(400)
+        check('합체 가능 카드 2장', page.locator('.shop-card.is-merge').count() == 2,
+              str(page.locator('.shop-card.is-merge').count()))
+        merge_card = page.locator('.shop-card.is-merge').first
+        check('합체 가능! 배지', '합체 가능!' in merge_card.inner_text(), merge_card.inner_text())
+        border = merge_card.evaluate("el => getComputedStyle(el).borderTopColor")
+        check('카드 빨간 테두리', border == 'rgb(232, 68, 63)', border)
+        glow = merge_card.evaluate("el => getComputedStyle(el).boxShadow")
+        check('카드 빨간 글로우', '232, 68, 63' in glow, glow)
+        normal_border = page.locator('[data-shop="2"]').evaluate("el => getComputedStyle(el).borderTopColor")
+        check('일반 카드는 빨간색 아님', normal_border != 'rgb(232, 68, 63)', normal_border)
+        check('보유 1 표시', page.locator('[data-shop="3"] .card-owned').inner_text().strip() == '보유 1',
+              page.locator('[data-shop="3"] .card-owned').inner_text())
+        check('미보유 카드는 표시 없음', page.locator('[data-shop="2"] .card-owned').count() == 0)
+        ov = overflow(page)
+        check('합체 배지 상태 오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
+        page.screenshot(path=SHOTS + 'ui-15-merge-badge.png')
+
+        page.locator('[data-shop="0"]').click()
+        page.wait_for_timeout(350)
+        check('구매 즉시 화경 오라', page.locator('.cell-filled.is-awaken').count() == 1,
+              str(page.locator('.cell-filled.is-awaken').count()))
+        check('화경 승급 토스트', page.locator('.toast.is-awaken').count() >= 1,
+              str(page.locator('.toast.is-awaken').count()))
+        check('구매 후 배지 사라짐', page.locator('.shop-card.is-merge').count() == 0)
+        check('대기석 한 장 남음', page.locator('.bench-slot.bench-filled').count() == 1,
+              str(page.locator('.bench-slot.bench-filled').count()))
+        page.screenshot(path=SHOTS + 'ui-16-merge-bought.png')
+
+        print('\n[12] 협객 등급표 모달 열기 · 닫기')
+        check('등급표 버튼 표시', page.locator('[data-act="codex"]').count() == 1)
+        page.locator('[data-act="codex"]').click()
+        page.wait_for_timeout(300)
+        check('등급표 모달 열림', page.locator('.codex-panel').count() == 1)
+        check('모달 제목', '협객 등급표' in page.locator('.codex-panel').inner_text(),
+              page.locator('.codex-title').inner_text())
+        check('승급 규칙 한 줄', '같은 협객 3명' in page.locator('.codex-rule').inner_text() and '화경' in page.locator('.codex-rule').inner_text(),
+              page.locator('.codex-rule').inner_text())
+        check('코스트 구역 3개', page.locator('.codex-section').count() == 3)
+        check('유닛 12행', page.locator('.codex-row').count() == 12,
+              str(page.locator('.codex-row').count()))
+        check('코스트 라벨', '1코스트' in page.inner_text('.codex-scroll') and '3코스트' in page.inner_text('.codex-scroll'))
+        row = page.locator('.codex-row[data-unit="hwasan_swordsman"]')
+        row_text = row.inner_text()
+        check('행에 이름·문파·병종·스탯·무공·화경',
+              all(word in row_text for word in ('화산검객', '화산', '검객', 'HP 560', 'HP 1792', '화산검법', '이십사수매화검법')),
+              row_text.replace('\n', ' | '))
+        ov = overflow(page)
+        check('등급표 오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
+        page.screenshot(path=SHOTS + 'ui-17-codex.png')
+
+        scroll = page.evaluate("() => {const s = document.querySelector('.codex-scroll'); return {sh: s.scrollHeight, ch: s.clientHeight};}")
+        check('등급표 내부 스크롤', scroll['sh'] > scroll['ch'], str(scroll))
+        page.mouse.wheel(0, 400)
+        page.wait_for_timeout(250)
+        shifted = page.evaluate("() => document.querySelector('.codex-scroll').scrollTop")
+        check('등급표 스크롤 동작', shifted > 0, str(shifted))
+        ov = overflow(page)
+        check('스크롤 후에도 오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
+        page.screenshot(path=SHOTS + 'ui-18-codex-scroll.png')
+
+        page.locator('.codex-scroll').click(position={'x': 40, 'y': 20})
+        page.wait_for_timeout(200)
+        check('모달 안쪽 클릭은 닫히지 않음', page.locator('.codex-panel').count() == 1)
+        page.locator('.codex-close').click()
+        page.wait_for_timeout(250)
+        check('닫기 버튼으로 닫힘', page.locator('.codex-panel').count() == 0)
+        check('닫은 뒤 상점 유지', page.locator('.shop-card').count() == 4)
+        page.locator('[data-act="codex"]').click()
+        page.wait_for_timeout(250)
+        page.mouse.click(5, 5)
+        page.wait_for_timeout(250)
+        check('배경 클릭으로 닫힘', page.locator('.codex-panel').count() == 0)
+        ov = overflow(page)
+        check('닫은 뒤 오버플로 없음', not ov['docOverflow'] and not ov['frameOverflow'], str(ov))
+
         ctx.close()
         browser.close()
 

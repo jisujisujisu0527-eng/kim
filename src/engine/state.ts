@@ -116,6 +116,63 @@ export function createDemoState(data: GameData, rng: Rng = Math.random): GameSta
 }
 
 /**
+ * 상점 '합체 가능' 표시·등급표 확인용 예시 상태. (`?merge=1`)
+ * 1성 2명 + 2성 2명을 미리 두어, 상점에서 한 명만 사면 화경까지 연쇄 승급한다.
+ */
+export function createHintDebugState(data: GameData): GameState {
+  const economy = data.balance.economy;
+  const round = 1;
+  const stage = getRound(data, round);
+  const cols = economy.boardColumns;
+  const ally = createEmptyBoard(cols * economy.boardRows);
+  const place = (unitId: string, star: UnitStar, col: number, row: number) => {
+    ally[cellIndex({ col, row }, cols)] = {
+      instanceId: `h-${unitId}-${row}${col}`,
+      unitId,
+      star,
+      cell: { col, row },
+    };
+  };
+
+  place('hwasan_swordsman', 2, 0, 3);
+  place('hwasan_swordsman', 2, 1, 3);
+
+  const bench = createEmptyBoard(economy.benchSlots);
+  bench[0] = { instanceId: 'h-b1', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  bench[1] = { instanceId: 'h-b2', unitId: 'hwasan_swordsman', star: 1, cell: { col: 0, row: 0 } };
+  bench[2] = { instanceId: 'h-b3', unitId: 'dangmun_thrower', star: 1, cell: { col: 0, row: 0 } };
+
+  const state: GameState = {
+    phase: 'prep',
+    round,
+    totalRounds: data.stages.totalRounds,
+    stageName: stage.name,
+    stageDescription: stage.description,
+    gold: economy.startingGold,
+    lives: economy.startingLives,
+    level: boardCapForRound(economy.boardCapByRound, round),
+    exp: 0,
+    ally,
+    enemy: enemiesForRound(data, round),
+    bench,
+    shop: [
+      { unitId: 'hwasan_swordsman', sold: false },
+      { unitId: 'hwasan_swordsman', sold: false },
+      { unitId: 'sorim_monk', sold: false },
+      { unitId: 'dangmun_thrower', sold: false },
+    ],
+    synergies: [],
+    formations: [],
+    scrolls: [],
+    scrollOffer: null,
+    battle: null,
+    lastResult: null,
+    serial: 200,
+  };
+  return refresh(state, data);
+}
+
+/**
  * 개발용 라운드 점프. (`?round=6`)
  * 그레이박스에서 후반 라운드·비급서·보스전을 바로 확인할 때만 쓴다.
  */

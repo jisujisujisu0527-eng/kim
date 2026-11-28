@@ -1,5 +1,7 @@
 import type { GameData } from '../data';
 import { getUnit } from '../data';
+import { shopHints } from '../engine/hints';
+import { buildCodex, CODEX_MERGE_RULE, type CodexEntry } from '../engine/codex';
 import type {
   ActiveScroll,
   FormationInfo,
@@ -17,6 +19,8 @@ import type {
 export interface UiState {
   selected: string | null;
   speed: number;
+  /** 협객 등급표 모달 열림 여부 */
+  codexOpen: boolean;
 }
 
 interface UnitVisual {
@@ -59,6 +63,7 @@ export function renderScreen(
         ${state.phase === 'combat' ? renderCombatPanel(state, ui, data) : renderShop(state, data)}
         ${renderBottomBar(state)}
         ${renderOverlay(state, data, best)}
+        ${ui.codexOpen ? renderCodex(data) : ''}
         <div class="toast-layer" id="toast-layer"></div>
       </div>
     </div>
@@ -322,6 +327,7 @@ function renderActionBar(state: GameState, data: GameData, ui: UiState): string 
 function renderShop(state: GameState, data: GameData): string {
   const rerollCost = data.balance.economy.rerollCost;
   const affordable = state.gold >= rerollCost;
+  const hints = shopHints(state);
 
   const cards = state.shop
     .map((slot, index) => {
@@ -332,12 +338,18 @@ function renderShop(state: GameState, data: GameData): string {
       const sect = data.synergies.sects.find((item) => item.id === unit.sect);
       const cls = data.synergies.classes.find((item) => item.id === unit.classId);
       const locked = state.gold < unit.cost;
+      const hint = hints[index];
+      const mergeReady = hint?.mergeReady ?? false;
+      const owned = hint?.owned ?? 0;
 
       return `
-        <button class="shop-card cost-${unit.cost}${locked ? ' is-locked' : ''}" type="button"
+        <button class="shop-card cost-${unit.cost}${locked ? ' is-locked' : ''}${mergeReady ? ' is-merge' : ''}" type="button"
           data-shop="${index}" style="--c:${sect?.color ?? '#888'}"
-          aria-label="${unit.name}, ${unit.cost}코스트, ${sect?.name ?? ''} ${cls?.name ?? ''}, ${unit.skill.name}">
+          aria-label="${unit.name}, ${unit.cost}코스트, ${sect?.name ?? ''} ${cls?.name ?? ''}, ${unit.skill.name}${
+            mergeReady ? ', 사면 바로 승급' : owned > 0 ? `, ${owned}명 보유` : ''
+          }">
           <span class="card-cost">${unit.cost}🪙</span>
+          ${mergeReady ? '<span class="card-merge">합체 가능!</span>' : owned > 0 ? `<span class="card-owned">보유 ${owned}</span>` : ''}
           <span class="card-glyph" style="--sc:${sect?.color ?? '#888'}">${unit.glyph}</span>
           <span class="card-name">${unit.name}</span>
           <span class="card-tags">
@@ -354,12 +366,83 @@ function renderShop(state: GameState, data: GameData): string {
     <section class="shop">
       <div class="shop-head">
         <span>상점</span>
-        <button class="reroll${affordable ? '' : ' is-disabled'}" type="button" data-act="reroll">
-          리롤 <em>${rerollCost}</em>🪙
-        </button>
+        <span class="shop-tools">
+          <button class="codex-btn" type="button" data-act="codex" title="${CODEX_MERGE_RULE}">등급표</button>
+          <button class="reroll${affordable ? '' : ' is-disabled'}" type="button" data-act="reroll">
+            리롤 <em>${rerollCost}</em>🪙
+          </button>
+        </span>
       </div>
       <div class="shop-grid">${cards}</div>
     </section>
+  `;
+}
+
+// ── 협객 등급표 ───────────────────────────────────────────
+
+function renderCodex(data: GameData): string {
+  const sections = buildCodex(data);
+  const total = sections.reduce((sum, section) => sum + section.entries.length, 0);
+
+  return `
+    <div class="overlay codex-overlay" role="dialog" aria-modal="true" aria-label="협객 등급표">
+      <div class="codex-backdrop" data-act="codex-close"></div>
+      <div class="panel codex-panel">
+        <div class="codex-head">
+          <span class="codex-title">협객 등급표<em>${total}종</em></span>
+          <button class="codex-close" type="button" data-act="codex-close" aria-label="등급표 닫기">✕</button>
+        </div>
+        <p class="codex-rule">${CODEX_MERGE_RULE}</p>
+        <div class="codex-scroll">
+          ${sections
+            .map(
+              (section) => `
+            <div class="codex-section" data-cost="${section.cost}">
+              <div class="codex-section-head">
+                <b>${section.title}</b><span>${section.entries.length}종</span>
+              </div>
+              ${section.entries.map((entry) => renderCodexRow(entry)).join('')}
+            </div>
+          `,
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCodexRow(entry: CodexEntry): string {
+  return `
+    <div class="codex-row" data-unit="${entry.id}" style="--c:${entry.sectColor}">
+      <span class="codex-glyph">${entry.glyph}</span>
+      <span class="codex-body">
+        <span class="codex-name">
+          <b>${entry.name}</b><em>${entry.hanja}</em>
+          <i class="codex-cost">${entry.cost}🪙</i>
+        </span>
+        <span class="codex-meta">
+          <em style="--tc:${entry.sectColor}">${entry.sectName}</em>
+          <em style="--tc:${entry.classColor}">${entry.className}</em>
+          <span>${entry.role}</span>
+        </span>
+        <span class="codex-stats">
+          ${entry.stats
+            .map(
+              (stat) => `
+            <span class="codex-stat${stat.star === 3 ? ' is-awaken' : ''}">
+              <i>★${stat.star}${stat.star === 3 ? ' 화경' : ''}</i>
+              <b>HP ${stat.hp}</b><b>공 ${stat.atk}</b>
+            </span>
+          `,
+            )
+            .join('')}
+        </span>
+        <span class="codex-gear">방어 ${entry.armor} · 사거리 ${entry.range}</span>
+        <span class="codex-skill"><i>무공</i>${entry.skillName} · ${entry.skillDesc}</span>
+        ${entry.awakenName ? `<span class="codex-awaken"><i>化</i>${entry.awakenName} · ${entry.awakenDesc}</span>` : ''}
+      </span>
+    </div>
   `;
 }
 
